@@ -97,7 +97,7 @@ impl EditorGroup {
         let removed = self.tabs.remove(index);
         self.active_tab = match (self.tabs.len(), self.active_tab) {
             (0, _) => None,
-            (len, Some(active)) if active > index => Some(active - 1),
+            (_, Some(active)) if active > index => Some(active - 1),
             (len, Some(active)) if active == index => Some(index.min(len - 1)),
             (_, Some(active)) => Some(active),
             (_, None) => Some(0),

@@ -1,3 +1,5 @@
+pub mod workbench;
+
 //! Shared, UI-independent types for the mobile IDE.
 
 /// Stable identifier for an editor tab or document.

@@ -1,4 +1,4 @@
-//! Language tooling data model. LSP transport/client is planned separately.
+//! Language tooling data model and protocol primitives.\n\npub mod lsp;
 
 /// Severity of a language diagnostic.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

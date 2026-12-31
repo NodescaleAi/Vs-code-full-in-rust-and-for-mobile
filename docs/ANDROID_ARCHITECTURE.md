@@ -8,9 +8,10 @@ Android phones and tablets are the first-class product target. Application logic
 
 The initial UI shell uses Slint with its Rust API and Android Activity backend. The mobile application is a Rust library built as a `cdylib`; Android enters through the NativeActivity integration. The same UI component is used by the desktop development binary.
 
-- Slint UI source: `crates/mobile-app/ui/main.slint`
-- Rust entry points: `crates/mobile-app/src/lib.rs`
-- Build integration: `crates/mobile-app/build.rs`
+- Slint UI source: `native/crates/mobile-app/ui/main.slint`
+- Rust entry points: `native/crates/mobile-app/src/lib.rs`
+- Build integration: `native/crates/mobile-app/build.rs`
+- Cargo workspace: `native/Cargo.toml`
 
 Official platform guide: https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/
 
@@ -34,7 +35,7 @@ The editor engine must not depend on Android APIs or UI widgets. The UI sends co
 - NDK r30 or newer for the documented prebuilt Skia renderer path.
 - Java only if the selected APK packaging workflow requires it.
 
-The repository CI currently checks the Rust Android library target. A successful cross-target check is not the same as a packaged, installed, device-tested APK.
+The repository CI checks the Rust Android library target. A successful cross-target check is not the same as a packaged, installed, device-tested APK.
 
 ## Initial device verification
 

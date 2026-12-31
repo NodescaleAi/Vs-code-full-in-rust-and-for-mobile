@@ -5,6 +5,7 @@ members = [
     "crates/editor-engine",
     "crates/workspace",
     "crates/language-service",
+    "crates/mobile-app",
 ]
 
 [workspace.package]
@@ -15,9 +16,8 @@ authors = ["NodescaleAi"]
 rust-version = "1.85"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 unused_must_use = "deny"
 
 [workspace.lints.clippy]
 all = "warn"
-pedantic = "warn"

@@ -83,10 +83,10 @@ impl Workspace {
 
     fn existing_or_new_path(&self, relative: &Path) -> io::Result<PathBuf> {
         let candidate = self.resolve_relative(relative).ok_or_else(invalid_path)?;
-        if candidate.exists() {
-            self.existing_path(relative)
-        } else {
-            self.destination_path(relative)
+        match fs::symlink_metadata(&candidate) {
+            Ok(_) => self.existing_path(relative),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => self.destination_path(relative),
+            Err(error) => Err(error),
         }
     }
 

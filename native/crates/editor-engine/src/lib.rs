@@ -1,6 +1,6 @@
-pub mod session;
-
 //! UTF-8-safe text editing primitives. UI rendering is deliberately out of scope.
+
+pub mod session;
 
 use std::ops::Range;
 
@@ -23,9 +23,7 @@ pub struct TextBuffer {
 
 impl TextBuffer {
     /// Creates an empty document.
-    pub fn new() -> Self {
-        Self::default()
-    }
+    pub fn new() -> Self { Self::default() }
 
     /// Creates a document from UTF-8 text.
     pub fn from_text(text: impl Into<String>) -> Self {
@@ -33,19 +31,13 @@ impl TextBuffer {
     }
 
     /// Returns the current document text.
-    pub fn as_str(&self) -> &str {
-        &self.text
-    }
+    pub fn as_str(&self) -> &str { &self.text }
 
     /// Returns the document length in bytes.
-    pub fn len_bytes(&self) -> usize {
-        self.text.len()
-    }
+    pub fn len_bytes(&self) -> usize { self.text.len() }
 
     /// Returns true when the document contains no text.
-    pub fn is_empty(&self) -> bool {
-        self.text.is_empty()
-    }
+    pub fn is_empty(&self) -> bool { self.text.is_empty() }
 
     /// Replaces a UTF-8 byte range with new text.
     pub fn replace(&mut self, range: Range<usize>, replacement: &str) -> Result<(), EditError> {
@@ -55,7 +47,6 @@ impl TextBuffer {
         if !self.text.is_char_boundary(range.start) || !self.text.is_char_boundary(range.end) {
             return Err(EditError::InvalidCharBoundary);
         }
-
         self.undo.push(self.text.clone());
         self.text.replace_range(range, replacement);
         self.redo.clear();

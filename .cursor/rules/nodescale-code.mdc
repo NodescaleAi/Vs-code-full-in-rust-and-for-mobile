@@ -1,0 +1,10 @@
+---
+description: Project-wide rules for Nodescale Code Rust mobile IDE
+alwaysApply: true
+---
+
+Read `AGENTS.md` before changing code. For UI work read `docs/UI_DESIGN.md` and `docs/SCREEN_MAP.md`; for Android work read `docs/ANDROID_ARCHITECTURE.md`.
+
+Build a Rust-first, Android-first code editor. Keep core logic independent of Slint and Android APIs. Use typed errors, safe Rust, tests, and clear crate boundaries. Do not create fake interactions or claim incomplete features work. Update `docs/FEATURES.md` and relevant roadmap/design docs when behavior changes.
+
+Run `cargo fmt --all -- --check`, `cargo test --workspace`, and `cargo clippy --workspace --all-targets -- -D warnings` when available. Validate Slint compilation and Android target/device behavior for relevant changes. Report test results accurately.

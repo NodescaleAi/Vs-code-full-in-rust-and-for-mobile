@@ -1,31 +1,43 @@
 # System architecture
 
-## Layers
+## Repository organization
+
+The repository follows a native Rust workspace layout inspired by RSCode's separation of native code, port tracking, docs, and extensions, adapted for Android.
+
+- `native/`: canonical Cargo workspace and Rust crates.
+- `port/`: feature mapping, upstream notes, compatibility decisions and verification ledger.
+- `docs/`: architecture, UI, Android and product documentation.
+- `extensions/`: first-party extension manifests and assets (execution support is future work).
+- `.agents/`: project-specific agent profiles and workflows.
+
+## Runtime layers
 
 ```text
-Slint UI / input adapters
-        |
-Application state + command dispatcher
-        |
+Slint UI / Android input
+          |
+App shell + command routing
+          |
 Use-case services
-  |        |          |           |
-Editor  Workspace  Language    Source Control
-engine  service    service     service
-        |
-Platform adapters (Android SAF, lifecycle, clipboard, terminal)
+  |        |          |            |
+Editor  Workspace  Language     Source control
+engine  service    service      service
+          |
+Android platform adapters (SAF, lifecycle, clipboard, keyboard)
 ```
 
 ## Crate responsibilities
 
-- `ide-core`: stable IDs, commands, events, settings types, shared errors.
-- `editor-engine`: text model, selections, transactions, undo/redo, line index.
-- `ide-workspace`: workspace roots, document tree, safe file operations, persistence boundary.
-- `language-service`: LSP protocol types, diagnostics, completion and semantic data models.
-- `mobile-app`: Slint UI, app state, command routing, platform integration.
+- `native/crates/ide-core`: stable IDs, commands, settings and shared types.
+- `native/crates/editor-engine`: text model, selections, transactions and undo/redo.
+- `native/crates/workspace`: workspace roots, document tree and file access policy.
+- `native/crates/language-service`: LSP-facing diagnostics and language data models.
+- `native/crates/mobile-app`: Slint UI, app state, command routing and platform integration.
+
+A future `native/crates/app` facade may own the full workbench and service registry. It is intentionally not created until there is real functionality to place there.
 
 ## Dependency direction
 
-Core crates must not depend on `mobile-app` or Slint. UI calls application use cases through explicit interfaces. Android APIs are wrapped behind platform adapters to keep the editor testable on desktop.
+Core crates must not depend on `mobile-app` or Slint. UI calls application use cases through explicit interfaces. Android APIs are wrapped behind platform adapters so editor logic remains testable on desktop.
 
 ## Key design decisions
 
@@ -35,9 +47,13 @@ Core crates must not depend on `mobile-app` or Slint. UI calls application use c
 - Diagnostics and errors are structured data, not UI strings.
 - Extension execution requires a permission model and sandbox before third-party code is enabled.
 
-## Non-goals for the first mobile milestone
+## Android-first workbench layout
 
-- Full binary compatibility with VS Code extensions.
-- Running arbitrary desktop extensions without adaptation.
-- Unrestricted filesystem access on Android.
-- Claiming all Code - OSS features are available at launch.
+- Compact app/title bar and workspace switcher.
+- Editor tabs and breadcrumbs.
+- Editor canvas receives the majority of phone width.
+- Explorer, search, source control, run/debug and extensions are navigated through a mobile activity rail / bottom navigation.
+- Problems, output, debug console and terminal share a collapsible bottom panel.
+- On tablets, the same views can expand into persistent sidebars and resizable panes.
+
+This keeps the familiar workbench concepts while adapting their presentation to touch devices.

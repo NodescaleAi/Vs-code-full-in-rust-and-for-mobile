@@ -1,0 +1,12 @@
+# Windsurf Rules
+
+Read AGENTS.md first. This repository builds Nodescale Code, a Rust-first Android mobile IDE.
+
+- Follow docs/ARCHITECTURE.md, docs/UI_DESIGN.md, docs/SCREEN_MAP.md, and docs/ANDROID_ARCHITECTURE.md.
+- Keep core/editor/workspace crates independent of Slint and Android.
+- Do not add visual-only controls and describe them as working features.
+- Use safe Rust, typed errors, tests, and minimal dependencies.
+- Respect Android scoped storage and lifecycle behavior.
+- Update docs/FEATURES.md when implementation status changes.
+- Run formatting, tests, Clippy, Slint compilation, and Android checks as appropriate.
+- State exactly what was tested; never claim an APK/device test without evidence.

@@ -1,4 +1,6 @@
-//! Language tooling data model and protocol primitives.\n\npub mod lsp;
+//! Language tooling data model and protocol primitives.
+
+pub mod lsp;
 
 /// Severity of a language diagnostic.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

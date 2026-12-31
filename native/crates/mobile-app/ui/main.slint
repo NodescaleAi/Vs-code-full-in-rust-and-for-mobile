@@ -106,7 +106,7 @@ export component MainWindow inherits Window {
                         HorizontalLayout {
                             padding-left: 19px;
                             alignment: center;
-                            Text { text: "🦀  main.rs"; color: #ffffff; font-size: 10px; }
+                            Text { text: "R  main.rs"; color: #ffffff; font-size: 10px; }
                         }
                     }
                     Text { text: "   ◇ Cargo.toml"; color: #cccccc; font-size: 10px; }
@@ -135,7 +135,7 @@ export component MainWindow inherits Window {
                             HorizontalLayout {
                                 padding-left: 7px;
                                 alignment: center;
-                                Text { text: "🦀"; font-size: 10px; }
+                                Text { text: "R"; font-size: 10px; }
                                 Text { text: " main.rs"; color: #ffffff; font-size: 10px; }
                                 Rectangle { }
                                 Text { text: "×"; color: #cccccc; font-size: 12px; }
@@ -191,26 +191,43 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                // VSCodroid-style coding key row
+                // VSCodroid-style coding key toolbar
                 Rectangle {
-                    height: 40px;
+                    height: 102px;
                     background: #202020;
-                    HorizontalLayout {
+                    VerticalLayout {
                         padding-left: 4px;
                         padding-right: 4px;
+                        padding-top: 4px;
+                        padding-bottom: 4px;
                         spacing: 3px;
-                        alignment: center;
-                        ToolbarKey { caption: "⇥"; }
-                        ToolbarKey { caption: "CTRL"; accent: true; }
-                        ToolbarKey { caption: "ALT"; }
-                        ToolbarKey { caption: "SHIFT"; accent: true; }
-                        ToolbarKey { caption: "ESC"; }
-                        ToolbarKey { caption: "{"; }
-                        ToolbarKey { caption: "}"; }
-                        ToolbarKey { caption: "("; }
-                        ToolbarKey { caption: ")"; }
-                        ToolbarKey { caption: ";"; }
-                        ToolbarKey { caption: "/"; }
+                        HorizontalLayout {
+                            spacing: 3px;
+                            ToolbarKey { caption: "TAB"; }
+                            ToolbarKey { caption: "CTRL"; accent: true; }
+                            ToolbarKey { caption: "SHIFT"; accent: true; }
+                            ToolbarKey { caption: "ALT"; }
+                            ToolbarKey { caption: "ESC"; }
+                            ToolbarKey { caption: "↑"; }
+                        }
+                        HorizontalLayout {
+                            spacing: 3px;
+                            ToolbarKey { caption: "←"; }
+                            ToolbarKey { caption: "↓"; }
+                            ToolbarKey { caption: "→"; }
+                            ToolbarKey { caption: "{"; }
+                            ToolbarKey { caption: "}"; }
+                            ToolbarKey { caption: "["; }
+                        }
+                        HorizontalLayout {
+                            spacing: 3px;
+                            ToolbarKey { caption: "]"; }
+                            ToolbarKey { caption: "("; }
+                            ToolbarKey { caption: ")"; }
+                            ToolbarKey { caption: ";"; }
+                            ToolbarKey { caption: ":"; }
+                            ToolbarKey { caption: "/"; }
+                        }
                     }
                 }
 

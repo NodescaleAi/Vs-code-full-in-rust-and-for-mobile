@@ -1,6 +1,6 @@
-pub mod workbench;
-
 //! Shared, UI-independent types for the mobile IDE.
+
+pub mod workbench;
 
 /// Stable identifier for an editor tab or document.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -14,25 +14,14 @@ impl DocumentId {
     }
 
     /// Returns the identifier as a string slice.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
+    pub fn as_str(&self) -> &str { &self.0 }
 }
 
 /// Commands that can be dispatched by menus, shortcuts, or touch controls.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum IdeCommand {
-    NewFile,
-    OpenFile,
-    SaveFile,
-    SaveAll,
-    Undo,
-    Redo,
-    Find,
-    Replace,
-    ToggleExplorer,
-    ToggleTerminal,
-    ShowSettings,
+    NewFile, OpenFile, SaveFile, SaveAll, Undo, Redo, Find, Replace,
+    ToggleExplorer, ToggleTerminal, ShowSettings,
 }
 
 /// Application-wide theme preference.

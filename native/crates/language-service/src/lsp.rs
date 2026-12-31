@@ -119,7 +119,7 @@ mod tests {
     fn decodes_a_frame_split_across_transport_chunks() {
         let mut decoder = LspFramer::default();
         assert!(decoder.push(b"Content-Length: 7\r\n\r\n{").unwrap().is_empty());
-        assert_eq!(decoder.buffered_bytes(), 20);
+        assert_eq!(decoder.buffered_bytes(), 22);
         assert_eq!(decoder.push(b" \"x\" }").unwrap(), vec![b"{ \"x\" }".to_vec()]);
         assert_eq!(decoder.buffered_bytes(), 0);
     }

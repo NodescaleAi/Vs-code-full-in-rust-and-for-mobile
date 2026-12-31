@@ -1,0 +1,171 @@
+import { TextEdit } from "std-widgets.slint";
+
+component ActionButton inherits Rectangle {
+    in property <string> glyph;
+    in property <string> label;
+    in property <bool> selected: false;
+    height: 54px;
+    background: selected ? #263246 : transparent;
+    border-radius: 9px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 2px;
+        Text { text: root.glyph; color: root.selected ? #a9beff : #9aa5b5; font-size: 19px; horizontal-alignment: center; }
+        Text { text: root.label; color: root.selected ? #f2f5fb : #9aa5b5; font-size: 9px; horizontal-alignment: center; }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "Nodescale Code";
+    min-width: 360px;
+    min-height: 600px;
+    preferred-width: 420px;
+    preferred-height: 820px;
+    background: #111318;
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 7px;
+
+        Rectangle {
+            height: 48px;
+            background: #1b1f27;
+            border-radius: 10px;
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 10px;
+                alignment: center;
+                spacing: 8px;
+                Text { text: "N"; color: #9bb4ff; font-size: 21px; font-weight: 800; }
+                VerticalLayout {
+                    spacing: 0px;
+                    Text { text: "NODESCALE CODE"; color: #f2f4f8; font-size: 12px; font-weight: 700; }
+                    Text { text: "MOBILE IDE"; color: #8791a2; font-size: 9px; }
+                }
+                Rectangle { }
+                Text { text: "⌕"; color: #aeb7c5; font-size: 22px; }
+                Text { text: "⋮"; color: #aeb7c5; font-size: 21px; }
+            }
+        }
+
+        Rectangle {
+            height: 36px;
+            background: #1b1f27;
+            border-radius: 8px;
+            HorizontalLayout {
+                padding-left: 10px;
+                spacing: 12px;
+                alignment: center;
+                Rectangle {
+                    height: 32px;
+                    background: #252b37;
+                    border-radius: 6px;
+                    HorizontalLayout {
+                        padding-left: 9px;
+                        padding-right: 9px;
+                        alignment: center;
+                        Text { text: "RUST"; color: #e5a477; font-size: 10px; }
+                        Text { text: "  main.rs"; color: #f2f4f8; font-size: 11px; }
+                        Text { text: "  ×"; color: #8791a2; font-size: 12px; }
+                    }
+                }
+                Text { text: "README.md"; color: #8791a2; font-size: 11px; }
+                Rectangle { }
+                Text { text: "＋"; color: #aeb7c5; font-size: 17px; }
+            }
+        }
+
+        Rectangle {
+            height: 30px;
+            background: #171a21;
+            border-radius: 7px;
+            HorizontalLayout {
+                padding-left: 9px;
+                padding-right: 9px;
+                alignment: center;
+                Text { text: "⌂  CLUSTER-AI  ›  src  ›  main.rs"; color: #aeb7c5; font-size: 10px; }
+                Rectangle { }
+                Text { text: "⋯"; color: #9aa5b5; font-size: 16px; }
+            }
+        }
+
+        Rectangle {
+            background: #171a21;
+            border-radius: 9px;
+            border-width: 1px;
+            border-color: #292f3b;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 5px;
+                Text { text: "1   // Nodescale Code"; color: #8290a5; font-size: 11px; }
+                Text { text: "2   // Rust-first mobile development"; color: #8290a5; font-size: 11px; }
+                Text { text: "3"; color: #8290a5; font-size: 11px; }
+                Text { text: "4   fn main() {"; color: #d9b58c; font-size: 11px; }
+                Text { text: "5       let product = \"Nodescale Code\";"; color: #c5a4df; font-size: 11px; }
+                Text { text: "6       println!(\"Welcome to {}!\", product);"; color: #a8c89e; font-size: 11px; }
+                Text { text: "7   }"; color: #d9b58c; font-size: 11px; }
+                Rectangle { }
+                TextEdit {
+                    text: "";
+                    color: #d9e0ee;
+                    font-size: 12px;
+                    wrap: word;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 36px;
+            background: #1b1f27;
+            border-radius: 8px;
+            HorizontalLayout {
+                padding-left: 5px;
+                padding-right: 5px;
+                spacing: 3px;
+                ActionButton { glyph: "▤"; label: "FILES"; selected: true; }
+                ActionButton { glyph: "⌕"; label: "SEARCH"; }
+                ActionButton { glyph: "⑂"; label: "GIT"; }
+                ActionButton { glyph: "▷"; label: "RUN"; }
+                ActionButton { glyph: "▣"; label: "EXT"; }
+                ActionButton { glyph: "⚙"; label: "SET"; }
+            }
+        }
+
+        Rectangle {
+            height: 94px;
+            background: #171a21;
+            border-radius: 9px;
+            border-width: 1px;
+            border-color: #292f3b;
+            VerticalLayout {
+                padding: 8px;
+                spacing: 5px;
+                HorizontalLayout {
+                    spacing: 13px;
+                    Text { text: "PROBLEMS"; color: #aeb7c5; font-size: 9px; }
+                    Text { text: "OUTPUT"; color: #8791a2; font-size: 9px; }
+                    Text { text: "DEBUG"; color: #8791a2; font-size: 9px; }
+                    Text { text: "TERMINAL"; color: #9bb4ff; font-size: 9px; }
+                    Rectangle { }
+                    Text { text: "⌄"; color: #8791a2; font-size: 12px; }
+                }
+                Text { text: "Terminal integration is planned."; color: #8791a2; font-size: 10px; }
+                Text { text: "This preview does not execute commands."; color: #8791a2; font-size: 9px; }
+            }
+        }
+
+        Rectangle {
+            height: 25px;
+            background: #252d3b;
+            border-radius: 6px;
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                alignment: center;
+                Text { text: "● READY"; color: #8cdaa8; font-size: 9px; }
+                Rectangle { }
+                Text { text: "UTF-8   Rust   Ln 1, Col 1"; color: #aeb7c5; font-size: 9px; }
+            }
+        }
+    }
+}

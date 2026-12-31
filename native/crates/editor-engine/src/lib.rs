@@ -1,6 +1,7 @@
 //! UTF-8-safe text editing primitives. UI rendering is deliberately out of scope.
 
-pub mod features;\npub mod session;
+pub mod features;
+pub mod session;
 
 use std::ops::Range;
 

@@ -6,7 +6,8 @@ These instructions apply to the entire repository unless a deeper `AGENTS.md` ov
 - Product: Nodescale Code, a mobile-first Rust code editor / IDE.
 - Primary target: Android phones and tablets.
 - UI toolkit: Slint with Rust application logic.
-- This is an independent implementation inspired by Code - OSS. It is not an official Microsoft product and must not claim full VS Code compatibility.
+- Canonical Cargo workspace: `native/`.
+- This is an independent implementation inspired by Code - OSS and RSCode architecture. It is not an official Microsoft product and must not claim full VS Code compatibility.
 
 ## Non-negotiable engineering rules
 1. Read the relevant source files and tests before editing.
@@ -19,8 +20,9 @@ These instructions apply to the entire repository unless a deeper `AGENTS.md` ov
 8. Avoid unnecessary dependencies; explain why a new dependency is needed.
 
 ## Rust workflow
-Run before submitting:
+Run Cargo commands from `native/`:
 ```sh
+cd native
 cargo fmt --all -- --check
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
@@ -28,9 +30,9 @@ cargo clippy --workspace --all-targets -- -D warnings
 Use stable Rust and workspace-pinned dependency versions where practical. Keep public APIs documented.
 
 ## UI workflow
-- Edit Slint source under `crates/mobile-app/ui/`.
-- Follow `docs/UI_DESIGN.md` for responsive behavior, spacing, colors, touch targets, and navigation.
-- Design for narrow portrait screens first; tablet/desktop layouts are progressive enhancements.
+- Edit Slint source under `native/crates/mobile-app/ui/`.
+- Follow `docs/UI_DESIGN.md` and `docs/SCREEN_MAP.md` for responsive behavior, spacing, colors, touch targets, and navigation.
+- Design for narrow portrait screens first; tablet layouts are progressive enhancements.
 - All interactive controls must have an explicit state/action contract documented and tested.
 - Support keyboard, touch, accessibility labels, and system insets.
 
@@ -41,4 +43,4 @@ Use stable Rust and workspace-pinned dependency versions where practical. Keep p
 - Storage access must use Android's supported document/workspace permission model; do not assume unrestricted filesystem access.
 
 ## Documentation
-Update `docs/FEATURES.md`, `docs/ROADMAP.md`, and relevant architecture docs when feature status or architecture changes. Distinguish implemented, partial, planned, and blocked work.
+Update `docs/FEATURES.md`, `ROADMAP.md`, and relevant architecture docs when feature status or architecture changes. Distinguish implemented, partial, planned, and blocked work.

@@ -1,0 +1,86 @@
+import { TextEdit } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Nodescale Code";
+    min-width: 360px;
+    min-height: 600px;
+    preferred-width: 420px;
+    preferred-height: 820px;
+    background: #111318;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+
+        Rectangle {
+            height: 52px;
+            background: #1b1f27;
+            border-radius: 12px;
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                alignment: center;
+
+                Text {
+                    text: "NODESCALE";
+                    color: #f2f4f8;
+                    font-size: 18px;
+                    font-weight: 700;
+                }
+
+                Text {
+                    text: "CODE";
+                    color: #8da9ff;
+                    font-size: 14px;
+                    font-weight: 700;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 42px;
+            background: #1b1f27;
+            border-radius: 8px;
+
+            HorizontalLayout {
+                padding: 10px;
+                alignment: center;
+
+                Text { text: "EXPLORER"; color: #aeb7c5; font-size: 12px; }
+                Text { text: "  •  welcome.rs"; color: #ffffff; font-size: 13px; }
+            }
+        }
+
+        Rectangle {
+            background: #171a21;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: #292f3b;
+
+            TextEdit {
+                text: "// Welcome to Nodescale Code\n// A Rust-first mobile development environment.\n\nfn main() {\n    println!(\"Hello, mobile Rust!\");\n}\n";
+                color: #d9e0ee;
+                font-size: 14px;
+                wrap: word;
+            }
+        }
+
+        Rectangle {
+            height: 34px;
+            background: #1b1f27;
+            border-radius: 8px;
+
+            HorizontalLayout {
+                padding-left: 10px;
+                alignment: center;
+
+                Text {
+                    text: "READY  •  RUST WORKSPACE";
+                    color: #8cdaa8;
+                    font-size: 10px;
+                }
+            }
+        }
+    }
+}

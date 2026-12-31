@@ -8,8 +8,11 @@ on:
 
 jobs:
   core:
-    name: Core Rust checks
+    name: Native workspace checks
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -25,6 +28,9 @@ jobs:
   android-target:
     name: Android target check
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -36,3 +42,6 @@ jobs:
           ndk-version: r30
       - name: Check Android library
         run: cargo check -p mobile-app --lib --target aarch64-linux-android
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
+          ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}

@@ -2,7 +2,17 @@
 
 ## Target
 
-Android phones and tablets are the first-class product target. The application and editor logic should remain Rust. Android-specific integration is isolated behind narrow platform interfaces.
+Android phones and tablets are the first-class product target. Application logic and editor behavior remain in Rust. Android-specific integration is isolated behind narrow platform interfaces.
+
+## UI backend: Slint
+
+The initial UI shell uses Slint with its Rust API and Android Activity backend. The mobile application is a Rust library built as a `cdylib`; Android enters through the NativeActivity integration. The same UI component is used by the desktop development binary.
+
+- Slint UI source: `crates/mobile-app/ui/main.slint`
+- Rust entry points: `crates/mobile-app/src/lib.rs`
+- Build integration: `crates/mobile-app/build.rs`
+
+Official platform guide: https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/
 
 ## Required platform adapters
 
@@ -13,13 +23,18 @@ Android phones and tablets are the first-class product target. The application a
 - Clipboard, share intents, haptics, and display metrics.
 - Terminal/process integration, subject to Android platform restrictions.
 
-## UI backend decision
-
-The UI backend has not yet been selected. Before adding a dependency, evaluate Rust-native Android support, touch input, text shaping, accessibility, rendering performance, maintenance activity, licensing, and APK size. The chosen backend must be documented with a minimal Android build proof.
-
 ## Layering
 
-The editor engine must not depend on Android APIs or UI widgets. The UI sends commands and receives immutable state snapshots/events. Platform adapters implement filesystem and lifecycle capabilities.
+The editor engine must not depend on Android APIs or UI widgets. The UI sends commands and receives state snapshots/events. Platform adapters implement filesystem and lifecycle capabilities.
+
+## Build prerequisites
+
+- Stable Rust toolchain and the `aarch64-linux-android` target.
+- Android SDK and NDK configured through `ANDROID_HOME` and `ANDROID_NDK_ROOT`.
+- NDK r30 or newer for the documented prebuilt Skia renderer path.
+- Java only if the selected APK packaging workflow requires it.
+
+The repository CI currently checks the Rust Android library target. A successful cross-target check is not the same as a packaged, installed, device-tested APK.
 
 ## Initial device verification
 

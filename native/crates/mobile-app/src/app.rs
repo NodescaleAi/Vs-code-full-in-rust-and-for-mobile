@@ -65,7 +65,7 @@ impl NodescaleCode {
                 }
             });
         });
-        egui::SidePanel::left("primary_sidebar").default_width(205.0).show(ctx, |ui| {
+        if ctx.screen_rect().width() >= 700.0 {\n        egui::SidePanel::left("primary_sidebar").default_width(205.0).show(ctx, |ui| {
             ui.strong(match self.side { SideView::Explorer => "EXPLORER", SideView::Search => "SEARCH", SideView::Git => "SOURCE CONTROL", SideView::Run => "RUN AND DEBUG", SideView::Extensions => "EXTENSIONS", SideView::Testing => "TESTING" });
             ui.separator();
             match self.side {
@@ -113,7 +113,7 @@ impl NodescaleCode {
             .desired_width(f32::INFINITY)
             .desired_rows(24)
             .lock_focus(true);
-        if ui.add_sized(ui.available_size(), edit).changed() { self.dirty = true; }
+        let editor_height = (ui.available_height() - 34.0).max(100.0);\n        if ui.add_sized([ui.available_width(), editor_height], edit).changed() { self.dirty = true; }
         ui.horizontal_wrapped(|ui| {
             for key in ["TAB", "CTRL", "SHIFT", "ALT", "{ }", "( )", "[ ]", "=>", "::", "->", "=", ";"] {
                 if ui.small_button(key).clicked() { self.status = format!("Key helper: {key}"); }

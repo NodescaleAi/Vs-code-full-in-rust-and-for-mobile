@@ -12,7 +12,7 @@ This roadmap tracks implementation, not promises. A feature is complete only aft
 - [x] Cursor movement, selection model and undo/redo primitives.
 - [x] Workspace filesystem service with guarded paths and CRUD tests.
 - [ ] Multi-cursor UI, selection rendering and editor commands.
-- [ ] File-backed documents, dirty tracking and persistent save/open.
+- [ ] File-backed documents and persistent save/open (multi-document in-memory tabs now exist).
 - [ ] Line index, minimap and large-file strategy.
 - [ ] Full syntax grammar and language-aware editor configuration.
 

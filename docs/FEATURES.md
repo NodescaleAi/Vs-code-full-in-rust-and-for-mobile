@@ -32,7 +32,7 @@ Status meanings:
 | Editor text input | Partial | egui multiline editor edits active in-memory document |
 | Tabs and dirty state | Partial | Multiple in-memory documents can be opened, switched and closed; persistent documents pending |
 | Line numbers and minimap | Planned | |
-| Find/replace | Partial | Workspace text search preview; replace workflow pending |
+| Find/replace | Partial | Workspace search and replace-all across in-memory documents; persistent workspace search pending |
 | Large-file/virtualized rendering | Planned | |
 
 ## Project and files

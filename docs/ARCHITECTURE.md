@@ -2,42 +2,37 @@
 
 ## Repository organization
 
-The repository follows a native Rust workspace layout inspired by RSCode's separation of native code, port tracking, docs, and extensions, adapted for Android.
+The repository follows a native Rust workspace layout informed by RSCode's separation of the native workbench, platform services, port tracking, and documentation, adapted for Android.
 
 - `native/`: canonical Cargo workspace and Rust crates.
 - `port/`: feature mapping, upstream notes, compatibility decisions and verification ledger.
 - `docs/`: architecture, UI, Android and product documentation.
-- `extensions/`: first-party extension manifests and assets (execution support is future work).
-- `.agents/`: project-specific agent profiles and workflows.
+- `extensions/`: first-party extension manifests and assets; execution support is future work.
 
 ## Runtime layers
 
 ```text
-Slint UI / Android input
+egui/eframe workbench
           |
-App shell + command routing
+Application state + command routing
           |
 Use-case services
-  |        |          |            |
-Editor  Workspace  Language     Source control
-engine  service    service      service
+  |          |            |             |
+Editor    Workspace    Language      Source control
+engine    service      service       service
           |
-Android platform adapters (SAF, lifecycle, clipboard, keyboard)
+Platform adapters (Android SAF, lifecycle, clipboard, keyboard)
 ```
 
 ## Crate responsibilities
 
 - `native/crates/ide-core`: stable IDs, commands, settings and shared types.
-- `native/crates/editor-engine`: text model, selections, transactions and undo/redo.
-- `native/crates/workspace`: workspace roots, document tree and file access policy.
+- `native/crates/editor-engine`: UTF-8 text model, selections, transactions and undo/redo.
+- `native/crates/workspace`: workspace roots, directory listing and guarded file operations.
 - `native/crates/language-service`: LSP-facing diagnostics and language data models.
-- `native/crates/mobile-app`: Slint UI, app state, command routing and platform integration.
+- `native/crates/mobile-app`: egui/eframe workbench and Android/desktop entry points.
 
-A future `native/crates/app` facade may own the full workbench and service registry. It is intentionally not created until there is real functionality to place there.
-
-## Dependency direction
-
-Core crates must not depend on `mobile-app` or Slint. UI calls application use cases through explicit interfaces. Android APIs are wrapped behind platform adapters so editor logic remains testable on desktop.
+Core crates must not depend on `mobile-app`, egui or Android APIs. UI calls application use cases through explicit interfaces. Android APIs are wrapped behind platform adapters so editor logic remains testable on desktop.
 
 ## Key design decisions
 
@@ -46,14 +41,15 @@ Core crates must not depend on `mobile-app` or Slint. UI calls application use c
 - Long-running work is asynchronous and cancellable.
 - Diagnostics and errors are structured data, not UI strings.
 - Extension execution requires a permission model and sandbox before third-party code is enabled.
+- The current workbench's sample documents are in-memory; the workspace filesystem service exists but is not yet wired to the UI.
 
-## Android-first workbench layout
+## Workbench layout
 
-- Compact app/title bar and workspace switcher.
-- Editor tabs and breadcrumbs.
-- Editor canvas receives the majority of phone width.
-- Explorer, search, source control, run/debug and extensions are navigated through a mobile activity rail / bottom navigation.
-- Problems, output, debug console and terminal share a collapsible bottom panel.
-- On tablets, the same views can expand into persistent sidebars and resizable panes.
+- Title bar with product identity, command palette and common actions.
+- Activity rail for Explorer, Search, Source Control, Run & Debug, Extensions, Testing and Settings.
+- Resizable Explorer/tool sidebar on wide screens; compact navigation on phones.
+- Editor tabs, breadcrumbs and syntax-coloured source view.
+- Problems, output, terminal and debug console in a collapsible bottom panel.
+- Status bar with branch, document state and language metadata.
 
-This keeps the familiar workbench concepts while adapting their presentation to touch devices.
+The visual direction takes cues from VS Code and RSCode but uses Nodescale Code branding and a touch-first layout. It is an independent implementation, not a claim of VS Code feature parity.

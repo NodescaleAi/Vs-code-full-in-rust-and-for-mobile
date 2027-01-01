@@ -11,6 +11,7 @@ pub struct NodescaleCode {
     files: BTreeMap<String, String>,
     saved: BTreeMap<String, String>,
     filename: String,
+    open_tabs: Vec<String>,
     source: String,
     side: SideView,
     bottom: BottomView,
@@ -39,6 +40,7 @@ impl Default for NodescaleCode {
             saved: files.clone(),
             files,
             filename: "src/main.rs".into(),
+            open_tabs: vec!["src/main.rs".into()],
             source: "fn main() {\n    println!(\"Welcome to Nodescale Code\");\n}\n".into(),
             side: SideView::Explorer,
             bottom: BottomView::Terminal,
@@ -73,6 +75,9 @@ impl NodescaleCode {
     fn open_file(&mut self, path: &str) {
         if let Some(contents) = self.files.get(path).cloned() {
             self.filename = path.to_owned();
+            if !self.open_tabs.iter().any(|tab| tab == path) {
+                self.open_tabs.push(path.to_owned());
+            }
             self.source = contents;
             self.status = format!("Opened {path}");
         }
@@ -85,6 +90,23 @@ impl NodescaleCode {
         self.status = format!("Saved {} in this demo session", self.filename);
     }
 
+    fn close_tab(&mut self, path: &str) {
+        if self.is_dirty(path) {
+            self.status = format!("Save {path} before closing it");
+            return;
+        }
+        self.open_tabs.retain(|tab| tab != path);
+        if self.filename == path {
+            if let Some(next) = self.open_tabs.last().cloned() {
+                self.open_file(&next);
+            } else {
+                self.filename.clear();
+                self.source.clear();
+                self.status = "No editor tab open".into();
+            }
+        }
+    }
+
     fn create_file(&mut self) {
         let path = self.new_file_name.trim().trim_start_matches('/').to_owned();
         if path.is_empty() || path.contains("..") || self.files.contains_key(&path) {
@@ -93,6 +115,7 @@ impl NodescaleCode {
         }
         self.files.insert(path.clone(), String::new());
         self.filename = path.clone();
+        self.open_tabs.push(path.clone());
         self.source.clear();
         self.new_file_name.clear();
         self.side = SideView::Explorer;
@@ -282,14 +305,21 @@ impl NodescaleCode {
                 }
             });
         }
-        ui.horizontal(|ui| {
-            let tab = format!("{}{}", self.filename, if self.is_dirty(&self.filename) { " ●" } else { "" });
-            let _ = ui.selectable_label(true, tab);
-            if ui.button("×").on_hover_text("Close active tab (preview)").clicked() {
-                self.status = "Keep at least one editor open".into();
+        ui.horizontal_wrapped(|ui| {
+            for path in self.open_tabs.clone() {
+                let name = path.rsplit('/').next().unwrap_or(&path);
+                let label = if self.is_dirty(&path) { format!("{name} ●") } else { name.to_owned() };
+                if ui.selectable_label(path == self.filename, label).clicked() {
+                    self.sync_active_file();
+                    self.open_file(&path);
+                }
+                if ui.small_button("×").on_hover_text(format!("Close {name}")).clicked() {
+                    self.close_tab(&path);
+                }
             }
-            if ui.button("＋").on_hover_text("New file").clicked() {
-                self.side = SideView::Explorer; self.show_sidebar = true;
+            if ui.small_button("＋").on_hover_text("New file").clicked() {
+                self.side = SideView::Explorer;
+                self.show_sidebar = true;
             }
         });
         ui.separator();
@@ -535,5 +565,17 @@ mod tests {
         assert!(app.files.contains_key("src/new_module.rs"));
         assert_eq!(app.filename, "src/new_module.rs");
         assert!(app.is_dirty("src/new_module.rs"));
+    }
+    
+    #[test]
+    fn switching_tabs_preserves_each_open_document() {
+        let mut app = NodescaleCode::default();
+        app.source.push_str("// local edit\n");
+        app.sync_active_file();
+        app.open_file("src/lib.rs");
+        assert!(app.source.contains("Hello from Nodescale Code"));
+        app.open_file("src/main.rs");
+        assert!(app.source.contains("// local edit"));
+        assert_eq!(app.open_tabs.len(), 2);
     }
 }

@@ -1,21 +1,18 @@
-//! Rust application shell shared by Android and desktop development builds.
+//! Rust-native Nodescale Code application. The UI is built with egui/eframe.
+#![allow(unsafe_code)]
 
-#![allow(unsafe_code)] // Android's NativeActivity entry point requires an exported symbol.
+mod app;
 
-slint::include_modules!();
+pub use app::NodescaleCode;
 
-/// Starts the application after Android initializes its NativeActivity.
 #[cfg(target_os = "android")]
-#[unsafe(no_mangle)]
-pub fn android_main(app: slint::android::AndroidApp) {
-    slint::android::init(app).expect("failed to initialize Slint Android backend");
-    let window = MainWindow::new().expect("failed to create main window");
-    window.run().expect("mobile IDE event loop failed");
+#[no_mangle]
+pub fn android_main(app: android_activity::AndroidApp) {
+    eframe::start_app("Nodescale Code", app, Box::new(|_cc| Ok(Box::new(NodescaleCode::default()))));
 }
 
-/// Starts the application on desktop for UI development and smoke testing.
 #[cfg(not(target_os = "android"))]
-pub fn run_desktop() -> Result<(), slint::PlatformError> {
-    let window = MainWindow::new()?;
-    window.run()
+pub fn run_desktop() -> eframe::Result {
+    let options = eframe::NativeOptions::default();
+    eframe::run_native("Nodescale Code", options, Box::new(|_cc| Ok(Box::new(NodescaleCode::default()))))
 }

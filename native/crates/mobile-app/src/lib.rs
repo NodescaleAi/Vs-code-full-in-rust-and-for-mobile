@@ -6,6 +6,7 @@ pub use app::NodescaleCode;
 
 /// Starts the application through Android's Rust NativeActivity entry point.
 #[cfg(target_os = "android")]
+#[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 fn android_main(app: winit::platform::android::activity::AndroidApp) {
     let options = eframe::NativeOptions {

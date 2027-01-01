@@ -347,9 +347,9 @@ impl NodescaleCode {
             self.files.insert(self.filename.clone(), self.source.clone());
             self.status = "Modified".into();
         }
-        let (line, col) = cursor_line_column(&self.source);
+        let line_count = self.source.lines().count().max(1);
         ui.horizontal(|ui| {
-            ui.small(format!("Ln {line}, Col {col}"));
+            ui.small(format!("{line_count} lines"));
             ui.separator();
             ui.small("UTF-8");
             ui.separator();
@@ -429,12 +429,6 @@ impl NodescaleCode {
     }
 }
 
-fn cursor_line_column(source: &str) -> (usize, usize) {
-    let prefix = source;
-    let line = prefix.bytes().filter(|b| *b == b'\n').count() + 1;
-    let col = prefix.rsplit('\n').next().unwrap_or("").chars().count() + 1;
-    (line, col)
-}
 
 fn syntax_job(source: &str) -> egui::text::LayoutJob {
     use egui::{Color32, FontId, TextFormat};
@@ -577,5 +571,18 @@ mod tests {
         app.open_file("src/main.rs");
         assert!(app.source.contains("// local edit"));
         assert_eq!(app.open_tabs.len(), 2);
+    }
+
+    #[test]
+    fn dirty_tab_is_not_closed_until_saved() {
+        let mut app = NodescaleCode::default();
+        app.source.push_str("// unsaved\n");
+        app.sync_active_file();
+        app.close_tab("src/main.rs");
+        assert_eq!(app.open_tabs.len(), 1);
+        assert!(app.is_dirty("src/main.rs"));
+        app.save_file();
+        app.close_tab("src/main.rs");
+        assert!(app.open_tabs.is_empty());
     }
 }

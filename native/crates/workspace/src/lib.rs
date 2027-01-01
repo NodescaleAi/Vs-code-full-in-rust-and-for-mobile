@@ -242,8 +242,10 @@ mod tests {
         let entries = workspace.list_directory(Path::new("src")).unwrap();
         assert_eq!(entries[0].name, "main.rs");
         assert_eq!(entries[0].kind, EntryKind::File);
+        workspace.write_file(Path::new("src/main.rs"), "fn main() { println!(\"saved\"); }").unwrap();
+        assert_eq!(workspace.read_file(Path::new("src/main.rs")).unwrap(), "fn main() { println!(\"saved\"); }");
         workspace.rename(Path::new("src/main.rs"), Path::new("src/app.rs")).unwrap();
-        assert_eq!(workspace.read_file(Path::new("src/app.rs")).unwrap(), "fn main() {}");
+        assert_eq!(workspace.read_file(Path::new("src/app.rs")).unwrap(), "fn main() { println!(\"saved\"); }");
         workspace.delete(Path::new("src/app.rs")).unwrap();
         assert!(workspace.read_file(Path::new("src/app.rs")).is_err());
     }

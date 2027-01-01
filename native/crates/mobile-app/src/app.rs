@@ -890,6 +890,26 @@ mod tests {
     }
     
     #[test]
+    fn save_as_creates_a_second_persistent_file_and_opens_it() {
+        let mut app = NodescaleCode {
+            save_as_name: "src/copy.rs".into(),
+            ..NodescaleCode::default()
+        };
+        app.source.push_str("// saved copy\n");
+        app.save_as_file();
+        assert_eq!(app.filename, "src/copy.rs");
+        assert_eq!(app.workspace.as_ref().unwrap().read_file(Path::new("src/copy.rs")).unwrap(), app.source);
+        assert!(!app.is_dirty("src/copy.rs"));
+    }
+
+    #[test]
+    fn explorer_tree_groups_nested_entries_by_parent() {
+        assert_eq!(path_parent_key("src/main.rs"), "src");
+        assert_eq!(path_parent_key("src/nested/lib.rs"), "src/nested");
+        assert_eq!(path_parent_key("Cargo.toml"), "");
+    }
+
+    #[test]
     fn creating_a_folder_persists_it_and_refresh_lists_it() {
         let mut app = NodescaleCode { new_folder_name: "src/new/nested".into(), ..NodescaleCode::default() };
         app.create_folder();

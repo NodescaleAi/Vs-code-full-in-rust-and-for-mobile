@@ -530,7 +530,24 @@ impl eframe::App for NodescaleCode {
             self.show_palette = true;
             self.palette_query.clear();
         }
-        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::S)) { self.save_file(); }
+        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::S)) {
+            self.save_file();
+        }
+        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::F)) {
+            self.side = SideView::Search;
+            self.show_sidebar = true;
+        }
+        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::N)) {
+            self.new_file_name = "untitled.rs".into();
+            self.create_file();
+        }
+        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::W)) {
+            let active = self.filename.clone();
+            self.close_tab(&active);
+        }
+        if ctx.input(|input| input.key_pressed(egui::Key::Escape)) {
+            self.show_palette = false;
+        }
         egui::TopBottomPanel::top("title_bar").show(ctx, |ui| self.top_bar(ui));
         self.activity_bar(ctx);
         self.sidebar(ctx);

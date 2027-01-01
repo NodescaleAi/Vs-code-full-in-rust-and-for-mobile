@@ -30,7 +30,7 @@ Status meanings:
 | Multi-cursor editing | Partial | Core operations and tests exist; UI integration incomplete |
 | Syntax highlighting | Partial | Basic Rust-oriented syntax colours; no full TextMate grammar engine in UI |
 | Editor text input | Partial | egui multiline editor edits active in-memory document |
-| Tabs and dirty state | Partial | Single active tab presentation; multi-document tab management pending |
+| Tabs and dirty state | Partial | Multiple in-memory documents can be opened, switched and closed; persistent documents pending |
 | Line numbers and minimap | Planned | |
 | Find/replace | Partial | Workspace text search preview; replace workflow pending |
 | Large-file/virtualized rendering | Planned | |

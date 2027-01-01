@@ -284,7 +284,7 @@ impl NodescaleCode {
         }
         ui.horizontal(|ui| {
             let tab = format!("{}{}", self.filename, if self.is_dirty(&self.filename) { " ●" } else { "" });
-            ui.selectable_label(true, tab);
+            let _ = ui.selectable_label(true, tab);
             if ui.button("×").on_hover_text("Close active tab (preview)").clicked() {
                 self.status = "Keep at least one editor open".into();
             }

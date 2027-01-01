@@ -620,7 +620,30 @@ impl NodescaleCode {
             .code_editor()
             .layouter(&mut layouter);
         let editor_height = (ui.available_height() - 26.0).max(100.0);
-        if ui.add_sized([ui.available_width(), editor_height], edit).changed() {
+        let line_count = self.source.lines().count().max(1);
+        let mut editor_changed = false;
+        egui::ScrollArea::vertical().max_height(editor_height).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    for line in 1..=line_count {
+                        ui.add_sized(
+                            [34.0, 18.0],
+                            egui::Label::new(
+                                egui::RichText::new(format!("{line:>4}"))
+                                    .monospace()
+                                    .color(egui::Color32::from_gray(120)),
+                            ),
+                        );
+                    }
+                });
+                let content_height = (line_count as f32 * 18.0).max(editor_height);
+                editor_changed = ui.add_sized(
+                    [ui.available_width().max(200.0), content_height],
+                    edit.desired_rows(line_count),
+                ).changed();
+            });
+        });
+        if editor_changed {
             self.files.insert(self.filename.clone(), self.source.clone());
             self.status = "Modified".into();
         }

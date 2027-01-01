@@ -484,3 +484,36 @@ impl eframe::App for NodescaleCode {
         self.palette(ctx);
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn syntax_layout_preserves_source_text_and_unicode() {
+        let source = "fn नमस्ते() { // comment\n    println!(\"hello 🙂\");\n}\n";
+        let job = syntax_job(source);
+        assert_eq!(job.text, source);
+    }
+
+    #[test]
+    fn save_marks_active_document_clean() {
+        let mut app = NodescaleCode::default();
+        app.source.push_str("// changed\n");
+        app.sync_active_file();
+        assert!(app.is_dirty("src/main.rs"));
+        app.save_file();
+        assert!(!app.is_dirty("src/main.rs"));
+    }
+
+    #[test]
+    fn creating_a_document_adds_it_to_the_explorer_model() {
+        let mut app = NodescaleCode::default();
+        app.new_file_name = "src/new_module.rs".into();
+        app.create_file();
+        assert!(app.files.contains_key("src/new_module.rs"));
+        assert_eq!(app.filename, "src/new_module.rs");
+        assert!(app.is_dirty("src/new_module.rs"));
+    }
+}

@@ -430,13 +430,20 @@ fn syntax_job(source: &str) -> egui::text::LayoutJob {
             let quote = ch;
             let mut end = ch.len_utf8();
             let mut escaped = false;
+            let mut closed = false;
             for c in rest[ch.len_utf8()..].chars() {
                 end += c.len_utf8();
-                if c == quote && !escaped { break; }
+                if c == quote && !escaped { closed = true; break; }
                 if c == '\\' && !escaped { escaped = true; } else { escaped = false; }
             }
-            job.append(&rest[..end], 0.0, fmt(string));
-            i += end;
+            // A Rust lifetime such as 'static is not a character literal.
+            if quote == '\'' && !closed {
+                job.append(&rest[..ch.len_utf8()], 0.0, fmt(base));
+                i += ch.len_utf8();
+            } else {
+                job.append(&rest[..end], 0.0, fmt(string));
+                i += end;
+            }
         } else if ch.is_ascii_alphabetic() || ch == '_' {
             let end = rest.char_indices().take_while(|(_, c)| c.is_ascii_alphanumeric() || *c == '_').map(|(n,c)| n+c.len_utf8()).last().unwrap_or(ch.len_utf8());
             let token = &rest[..end];

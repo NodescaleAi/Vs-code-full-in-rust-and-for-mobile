@@ -304,7 +304,7 @@ impl NodescaleCode {
         let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| {
             let mut job = syntax_job(text.as_str());
             job.wrap.max_width = wrap_width;
-            ui.fonts_mut(|fonts| fonts.layout_job(job))
+            ui.fonts(|fonts| fonts.layout_job(job))
         };
         let edit = egui::TextEdit::multiline(&mut self.source)
             .font(egui::TextStyle::Monospace)

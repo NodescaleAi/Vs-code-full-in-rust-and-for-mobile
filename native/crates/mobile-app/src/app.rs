@@ -51,7 +51,7 @@ fn default_workspace_root() -> PathBuf {
     let root = std::env::temp_dir().join(format!("nodescale-app-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     std::fs::create_dir_all(root.join("src")).expect("create isolated test workspace");
     std::fs::write(root.join("src/main.rs"), "fn main() {}\n").expect("seed main file");
-    std::fs::write(root.join("src/lib.rs"), "pub fn test() {}\n").expect("seed lib file");
+    std::fs::write(root.join("src/lib.rs"), "pub fn welcome() -> &'static str {\n    \"Hello from Nodescale Code\"\n}\n").expect("seed lib file");
     root
 }
 
@@ -63,7 +63,7 @@ impl Default for NodescaleCode {
         let mut saved = BTreeMap::new();
         let mut directories = BTreeSet::new();
         let _ = collect_workspace_files(&workspace, Path::new(""), &mut files, &mut saved, &mut directories, 0);
-        let filename = files.keys().next().cloned().unwrap_or_default();
+        let filename = if files.contains_key("src/main.rs") { "src/main.rs".to_owned() } else { files.keys().next().cloned().unwrap_or_default() };
         let source = files.get(&filename).cloned().unwrap_or_default();
         Self {
             files, saved, directories,
@@ -811,7 +811,8 @@ mod tests {
         app.create_file();
         assert!(app.files.contains_key("src/new_module.rs"));
         assert_eq!(app.filename, "src/new_module.rs");
-        assert!(app.is_dirty("src/new_module.rs"));
+        assert!(!app.is_dirty("src/new_module.rs"));
+        assert_eq!(app.workspace.as_ref().unwrap().read_file(Path::new("src/new_module.rs")).unwrap(), "");
     }
     
     #[test]

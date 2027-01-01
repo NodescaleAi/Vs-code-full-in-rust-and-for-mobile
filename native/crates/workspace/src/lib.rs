@@ -68,6 +68,33 @@ impl Workspace {
         fs::read_to_string(self.existing_path(relative)?)
     }
 
+    /// Creates all missing directories below the workspace root.
+    /// Existing components must be directories and every resolved component
+    /// is checked against the canonical workspace root.
+    pub fn create_directories(&self, relative: &Path) -> io::Result<()> {
+        if relative.as_os_str().is_empty() { return Ok(()); }
+        let mut current = self.canonical_root()?;
+        for component in relative.components() {
+            let Component::Normal(name) = component else { return Err(invalid_path()); };
+            current.push(name);
+            match fs::create_dir(&current) {
+                Ok(()) => {},
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                    let metadata = fs::symlink_metadata(&current)?;
+                    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+                        return Err(permission_denied());
+                    }
+                },
+                Err(error) => return Err(error),
+            }
+            let canonical = fs::canonicalize(&current)?;
+            let root = self.canonical_root()?;
+            if canonical != root && !canonical.starts_with(&root) { return Err(permission_denied()); }
+            current = canonical;
+        }
+        Ok(())
+    }
+
     /// Creates a new file and refuses to overwrite an existing file.
     pub fn create_file(&self, relative: &Path, contents: &str) -> io::Result<()> {
         use std::io::Write;
@@ -219,6 +246,16 @@ mod tests {
         assert_eq!(workspace.read_file(Path::new("src/app.rs")).unwrap(), "fn main() {}");
         workspace.delete(Path::new("src/app.rs")).unwrap();
         assert!(workspace.read_file(Path::new("src/app.rs")).is_err());
+    }
+
+    #[test]
+    fn creates_nested_directories_and_rejects_file_components() {
+        let temp = TestDir::new();
+        let workspace = Workspace::new(&temp.0);
+        workspace.create_directories(Path::new("src/nested/modules")).unwrap();
+        assert!(temp.0.join("src/nested/modules").is_dir());
+        workspace.create_file(Path::new("blocker"), "x").unwrap();
+        assert!(workspace.create_directories(Path::new("blocker/child")).is_err());
     }
 
     #[test]

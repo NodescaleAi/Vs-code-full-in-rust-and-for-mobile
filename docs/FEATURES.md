@@ -68,7 +68,7 @@ Status meanings:
 | Android Storage Access Framework | Planned | |
 | Clipboard and share integration | Planned | |
 | Accessibility and screen reader behavior | Planned | |
-| APK/AAB release pipeline | Planned | |
+| Arm64 APK packaging workflow | Unverified | Manual cargo-apk workflow added; no packaged APK or device verification yet |
 
 ## Release gate
 

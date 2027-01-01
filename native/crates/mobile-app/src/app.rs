@@ -331,8 +331,9 @@ impl NodescaleCode {
         });
         ui.separator();
 
-        let mut layouter = |ui: &egui::Ui, text: &str, wrap_width: f32| {
-            let mut job = syntax_job(text);
+        let language = self.filename.rsplit('.').next().unwrap_or("txt").to_ascii_lowercase();
+        let mut layouter = move |ui: &egui::Ui, text: &str, wrap_width: f32| {
+            let mut job = syntax_job(text, &language);
             job.wrap.max_width = wrap_width;
             ui.fonts(|fonts| fonts.layout_job(job))
         };
@@ -430,7 +431,7 @@ impl NodescaleCode {
 }
 
 
-fn syntax_job(source: &str) -> egui::text::LayoutJob {
+fn syntax_job(source: &str, language: &str) -> egui::text::LayoutJob {
     use egui::{Color32, FontId, TextFormat};
     let mut job = egui::text::LayoutJob::default();
     let base = Color32::from_rgb(212, 212, 212);
@@ -441,15 +442,35 @@ fn syntax_job(source: &str) -> egui::text::LayoutJob {
     let number = Color32::from_rgb(181, 206, 168);
     let ty = Color32::from_rgb(78, 201, 176);
     let fmt = |color| TextFormat { font_id: FontId::monospace(14.0), color, ..Default::default() };
-    let keywords = ["fn","let","mut","pub","use","mod","impl","struct","enum","trait","return","if","else","match","for","while","loop","in","as","const","static","async","await","move","where","crate","self","super","true","false"];
+    let keywords: &[&str] = match language {
+        "rs" => &["fn","let","mut","pub","use","mod","impl","struct","enum","trait","return","if","else","match","for","while","loop","in","as","const","static","async","await","move","where","crate","self","super","true","false"],
+        "py" => &["def","class","import","from","as","return","if","elif","else","for","while","in","try","except","finally","with","lambda","pass","break","continue","async","await","yield","self","True","False","None","and","or","not","is"],
+        "js" | "jsx" | "ts" | "tsx" => &["const","let","var","function","return","if","else","for","while","do","switch","case","break","continue","import","from","export","default","async","await","new","class","extends","this","try","catch","throw","typeof","interface","type","enum","implements","public","private","static","true","false","null","undefined"],
+        "java" | "c" | "h" | "cpp" | "hpp" => &["public","private","protected","class","static","void","int","long","float","double","char","bool","return","if","else","for","while","do","switch","case","break","continue","include","define","namespace","using","new","this","const","true","false","null"],
+        "json" => &["true","false","null"],
+        _ => &["if","else","for","while","return","function","class","const","let","var","true","false","null"],
+    };
     let mut i = 0;
     while i < source.len() {
         let rest = &source[i..];
-        if rest.starts_with("//") {
+        let hash_comments = matches!(language, "py" | "toml" | "yaml" | "yml" | "sh" | "bash");
+        if rest.starts_with("//") || (hash_comments && rest.starts_with('#')) {
             job.append(rest, 0.0, fmt(comment));
             break;
         }
         let ch = rest.chars().next().expect("non-empty source tail");
+        if matches!(language, "html" | "htm" | "xml") && ch == '<' {
+            let end = rest.find('>').map_or(rest.len(), |index| index + 1);
+            job.append(&rest[..end], 0.0, fmt(keyword));
+            i += end;
+            continue;
+        }
+        if language == "md" && (i == 0 || source[..i].ends_with('\n')) && rest.starts_with('#') {
+            let end = rest.find('\n').unwrap_or(rest.len());
+            job.append(&rest[..end], 0.0, fmt(keyword));
+            i += end;
+            continue;
+        }
         if ch == '"' || ch == '\'' {
             let quote = ch;
             let mut end = ch.len_utf8();
@@ -537,8 +558,16 @@ mod tests {
     #[test]
     fn syntax_layout_preserves_source_text_and_unicode() {
         let source = "fn नमस्ते() { // comment\n    println!(\"hello 🙂\");\n}\n";
-        let job = syntax_job(source);
+        let job = syntax_job(source, "rs");
         assert_eq!(job.text, source);
+    }
+
+    #[test]
+    fn python_syntax_layout_preserves_source_text() {
+        let source = "def greet(name):\n    # comment\n    print('hello')\n";
+        let job = syntax_job(source, "py");
+        assert_eq!(job.text, source);
+        assert!(job.sections.iter().any(|section| section.format.color == egui::Color32::from_rgb(86, 156, 214)));
     }
 
     #[test]

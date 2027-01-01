@@ -27,7 +27,7 @@ This roadmap tracks implementation, not promises. A feature is complete only aft
 ## Phase 3 — Developer tools
 - [x] Add initial Explorer, workspace search and Source Control UI previews.
 - [ ] Connect Explorer to the workspace filesystem service.
-- [ ] Implement search/replace with result navigation.
+- [ ] Add result navigation and persistent workspace search/replace (in-memory search/replace-all exists).
 - [ ] LSP client, diagnostics, completion, hover and formatting.
 - [ ] Integrated terminal with an Android-compatible process strategy.
 - [ ] Real Git status, diff, stage, commit and history integration.

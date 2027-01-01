@@ -16,6 +16,7 @@ path = "src/main.rs"
 eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "android-native-activity"] }
 egui = "0.31.1"
 winit = "0.30.9"
+ide-workspace = { path = "../workspace" }
 
 [lints]
 workspace = true

@@ -158,6 +158,8 @@ impl NodescaleCode {
     }
 
     fn refresh_workspace(&mut self) {
+        let active_path = self.filename.clone();
+        let active_was_dirty = !active_path.is_empty() && self.is_dirty(&active_path);
         let Some(workspace) = self.workspace.as_ref() else { self.status = "Workspace unavailable".into(); return; };
         let mut disk_files = BTreeMap::new();
         let mut disk_saved = BTreeMap::new();
@@ -170,7 +172,11 @@ impl NodescaleCode {
                 self.files = disk_files;
                 self.saved = disk_saved;
                 self.directories = disk_directories;
-                if !self.filename.is_empty() && !self.files.contains_key(&self.filename) {
+                self.open_tabs.retain(|tab| self.files.contains_key(tab));
+                if !active_path.is_empty() && !active_was_dirty {
+                    if let Some(contents) = self.files.get(&active_path) { self.source = contents.clone(); }
+                    else { self.filename.clear(); self.source.clear(); }
+                } else if !self.filename.is_empty() && !self.files.contains_key(&self.filename) {
                     self.filename.clear(); self.source.clear();
                 }
                 self.status = "Explorer refreshed from disk".into();
@@ -815,6 +821,18 @@ mod tests {
         assert_eq!(app.workspace.as_ref().unwrap().read_file(Path::new("src/new_module.rs")).unwrap(), "");
     }
     
+    #[test]
+    fn rename_and_delete_selected_files_change_the_filesystem() {
+        let mut app = NodescaleCode::default();
+        app.selected_path = "src/main.rs".into();
+        app.rename_to = "src/renamed.rs".into();
+        app.rename_selected();
+        assert!(app.workspace.as_ref().unwrap().read_file(Path::new("src/renamed.rs")).is_ok());
+        app.selected_path = "src/renamed.rs".into();
+        app.delete_selected();
+        assert!(app.workspace.as_ref().unwrap().read_file(Path::new("src/renamed.rs")).is_err());
+    }
+
     #[test]
     fn switching_tabs_preserves_each_open_document() {
         let mut app = NodescaleCode::default();

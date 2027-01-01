@@ -49,8 +49,8 @@ fn default_workspace_root() -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let root = std::env::temp_dir().join(format!("nodescale-app-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     std::fs::create_dir_all(root.join("src")).expect("create isolated test workspace");
-    std::fs::write(root.join("src/main.rs"), "fn main() {}\\n").expect("seed main file");
-    std::fs::write(root.join("src/lib.rs"), "pub fn test() {}\\n").expect("seed lib file");
+    std::fs::write(root.join("src/main.rs"), "fn main() {}\n").expect("seed main file");
+    std::fs::write(root.join("src/lib.rs"), "pub fn test() {}\n").expect("seed lib file");
     root
 }
 
@@ -103,7 +103,7 @@ fn collect_workspace_files(
     if depth > 32 { return Ok(()); }
     for entry in workspace.list_directory(relative)? {
         if matches!(entry.name.as_str(), ".git" | "target" | ".idea" | ".gradle") { continue; }
-        let key = entry.relative_path.to_string_lossy().replace('\\\\', "/");
+        let key = entry.relative_path.to_string_lossy().replace('\\', "/");
         match entry.kind {
             EntryKind::Directory => collect_workspace_files(workspace, &entry.relative_path, files, saved, depth + 1)?,
             EntryKind::File => {

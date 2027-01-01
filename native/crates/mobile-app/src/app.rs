@@ -481,7 +481,7 @@ fn syntax_job(source: &str, language: &str) -> egui::text::LayoutJob {
             for c in rest[ch.len_utf8()..].chars() {
                 end += c.len_utf8();
                 if c == quote && !escaped { closed = true; break; }
-                if c == '\\' && !escaped { escaped = true; } else { escaped = false; }
+                escaped = c == '\\' && !escaped;
             }
             // A Rust lifetime such as 'static is not a character literal.
             if quote == '\'' && !closed {

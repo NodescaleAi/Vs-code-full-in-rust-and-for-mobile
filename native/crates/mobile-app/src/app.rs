@@ -12,6 +12,7 @@ enum BottomView { Problems, Output, Terminal, Debug }
 pub struct NodescaleCode {
     files: BTreeMap<String, String>,
     saved: BTreeMap<String, String>,
+    directories: BTreeSet<String>,
     filename: String,
     open_tabs: Vec<String>,
     source: String,
@@ -60,11 +61,12 @@ impl Default for NodescaleCode {
         let workspace = Workspace::new(root.clone());
         let mut files = BTreeMap::new();
         let mut saved = BTreeMap::new();
-        let _ = collect_workspace_files(&workspace, Path::new(""), &mut files, &mut saved, 0);
+        let mut directories = BTreeSet::new();
+        let _ = collect_workspace_files(&workspace, Path::new(""), &mut files, &mut saved, &mut directories, 0);
         let filename = files.keys().next().cloned().unwrap_or_default();
         let source = files.get(&filename).cloned().unwrap_or_default();
         Self {
-            files, saved,
+            files, saved, directories,
             filename: filename.clone(),
             open_tabs: if filename.is_empty() { Vec::new() } else { vec![filename] },
             source,
@@ -98,6 +100,7 @@ fn collect_workspace_files(
     relative: &Path,
     files: &mut BTreeMap<String, String>,
     saved: &mut BTreeMap<String, String>,
+    directories: &mut BTreeSet<String>,
     depth: usize,
 ) -> std::io::Result<()> {
     if depth > 32 { return Ok(()); }
@@ -105,7 +108,7 @@ fn collect_workspace_files(
         if matches!(entry.name.as_str(), ".git" | "target" | ".idea" | ".gradle") { continue; }
         let key = entry.relative_path.to_string_lossy().replace('\\', "/");
         match entry.kind {
-            EntryKind::Directory => collect_workspace_files(workspace, &entry.relative_path, files, saved, depth + 1)?,
+            EntryKind::Directory => { directories.insert(key); collect_workspace_files(workspace, &entry.relative_path, files, saved, directories, depth + 1)?; },
             EntryKind::File => {
                 if let Ok(contents) = workspace.read_file(&entry.relative_path) {
                     saved.insert(key.clone(), contents.clone());
@@ -158,13 +161,15 @@ impl NodescaleCode {
         let Some(workspace) = self.workspace.as_ref() else { self.status = "Workspace unavailable".into(); return; };
         let mut disk_files = BTreeMap::new();
         let mut disk_saved = BTreeMap::new();
-        match collect_workspace_files(workspace, Path::new(""), &mut disk_files, &mut disk_saved, 0) {
+        let mut disk_directories = BTreeSet::new();
+        match collect_workspace_files(workspace, Path::new(""), &mut disk_files, &mut disk_saved, &mut disk_directories, 0) {
             Ok(()) => {
                 for (path, contents) in &self.files {
                     if self.is_dirty(path) { disk_files.insert(path.clone(), contents.clone()); }
                 }
                 self.files = disk_files;
                 self.saved = disk_saved;
+                self.directories = disk_directories;
                 if !self.filename.is_empty() && !self.files.contains_key(&self.filename) {
                     self.filename.clear(); self.source.clear();
                 }
@@ -182,10 +187,19 @@ impl NodescaleCode {
             .and_then(|workspace| workspace.rename(Path::new(&from), Path::new(&to)));
         match result {
             Ok(()) => {
-                if let Some(contents) = self.files.remove(&from) { self.files.insert(to.clone(), contents); }
-                if let Some(contents) = self.saved.remove(&from) { self.saved.insert(to.clone(), contents); }
-                for tab in &mut self.open_tabs { if *tab == from { *tab = to.clone(); } }
-                if self.filename == from { self.filename = to.clone(); }
+                let old_prefix = format!("{from}/");
+                let file_moves: Vec<(String, String)> = self.files.keys().filter_map(|key| {
+                    (key == &from || key.starts_with(&old_prefix)).then(|| (key.clone(), format!("{to}{}", &key[from.len()..])))
+                }).collect();
+                for (old, new) in file_moves { if let Some(value) = self.files.remove(&old) { self.files.insert(new, value); } }
+                let saved_moves: Vec<(String, String)> = self.saved.keys().filter_map(|key| {
+                    (key == &from || key.starts_with(&old_prefix)).then(|| (key.clone(), format!("{to}{}", &key[from.len()..])))
+                }).collect();
+                for (old, new) in saved_moves { if let Some(value) = self.saved.remove(&old) { self.saved.insert(new, value); } }
+                for tab in &mut self.open_tabs {
+                    if tab == &from || tab.starts_with(&old_prefix) { *tab = format!("{to}{}", &tab[from.len()..]); }
+                }
+                if self.filename == from || self.filename.starts_with(&old_prefix) { self.filename = format!("{to}{}", &self.filename[from.len()..]); }
                 self.selected_path = to.clone(); self.rename_to.clear(); self.refresh_workspace();
                 self.status = format!("Renamed {from} to {to}");
             }
@@ -202,6 +216,7 @@ impl NodescaleCode {
             Ok(()) => {
                 self.files.retain(|key, _| key != &path && !key.starts_with(&(path.clone() + "/")));
                 self.saved.retain(|key, _| key != &path && !key.starts_with(&(path.clone() + "/")));
+                self.directories.retain(|key| key != &path && !key.starts_with(&(path.clone() + "/")));
                 self.open_tabs.retain(|tab| tab != &path && !tab.starts_with(&(path.clone() + "/")));
                 if self.filename == path || self.filename.starts_with(&(path.clone() + "/")) {
                     self.filename.clear(); self.source.clear();
@@ -328,6 +343,12 @@ impl NodescaleCode {
                 });
                 ui.separator();
                 ui.collapsing("WORKSPACE FILES", |ui| {
+                    let folders: Vec<String> = self.directories.iter().cloned().collect();
+                    for path in folders {
+                        if ui.selectable_label(self.selected_path == path, format!("📁 {path}/")).clicked() {
+                            self.selected_path = path.clone(); self.rename_to = path;
+                        }
+                    }
                     let paths: Vec<String> = self.files.keys().cloned().collect();
                     for path in paths {
                         let dirty = self.is_dirty(&path);

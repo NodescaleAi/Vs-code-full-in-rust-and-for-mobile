@@ -1,15 +1,15 @@
 # Nodescale Code — Rust Mobile IDE
 
-A Rust-first, Android-first code editor and development environment by NodescaleAi.
+A Rust-first, Android-first code editor and development environment by NodescaleAi, with desktop support.
 
-> **Project status: early foundation.** This is an independent implementation inspired by Code - OSS and RSCode architecture. It is not a complete Visual Studio Code port and does not claim feature parity. The current Slint screen is a UI preview; many controls are not yet connected to working services.
+> **Project status: early workbench foundation.** The application now uses egui/eframe and has an interactive VS Code-inspired shell. The editor workspace shown in the current app is in-memory; filesystem persistence, real terminal execution, Git operations, LSP, debugging, and extension hosting are not yet complete. This is an independent implementation, not a complete VS Code port.
 
 ## Product goals
 
 - Build application logic and editor subsystems in Rust.
 - Deliver a touch-first experience for Android phones and tablets.
 - Keep editor, workspace, language, Git, and extension services modular.
-- Keep Android-specific integration isolated from core Rust crates.
+- Share the Rust workbench across Android and desktop where platform APIs permit.
 
 ## Repository layout
 
@@ -18,33 +18,37 @@ A Rust-first, Android-first code editor and development environment by Nodescale
 ├── native/                 # Canonical Rust workspace
 │   ├── Cargo.toml
 │   └── crates/
-│       ├── app/             # Future app/workbench facade
-│       ├── mobile-app/      # Slint Android/desktop shell
-│       ├── editor-engine/   # Text model and editing
-│       ├── ide-core/        # Shared IDs, commands and types
-│       ├── workspace/       # Workspace and filesystem policy
-│       └── language-service/# LSP-facing models and services
+│       ├── editor-engine/   # UTF-8 text buffer, edits, undo/redo and editor session
+│       ├── ide-core/        # Shared IDs, commands and workbench types
+│       ├── workspace/       # Workspace filesystem operations and path guards
+│       ├── language-service/# Diagnostics and LSP-facing models
+│       └── mobile-app/      # egui/eframe Android and desktop workbench
 ├── port/                    # Upstream parity tracking and port notes
 ├── docs/                    # Product and engineering documentation
 ├── extensions/              # Built-in extension manifests and assets
-├── .agents/                 # Agent roles, skills and workflows
-├── .github/                 # CI and Copilot instructions
-├── AGENTS.md
-├── CLAUDE.md
-└── README.md
+└── .github/                 # CI and contributor instructions
 ```
 
-The `app` facade is a planned boundary; it is not yet a separate crate.
+## Current workbench
+
+- VS Code-inspired activity rail, Explorer, Search, Source Control, Run & Debug, Extensions, Testing, and Settings views.
+- Editor tabs, breadcrumbs, code editing, Rust-oriented syntax colours, line/column status, and save-state feedback.
+- Search across the sample workspace files.
+- Git change/staging and commit-message interface preview.
+- Problems, Output, Terminal, and Debug Console panels.
+- Command Palette, dark/light appearance toggle, and responsive phone/tablet layout.
+
+The current UI sample workspace is held in application memory. Save does not yet write to disk. Terminal, Git, build/run, test, debugger, and extension controls clearly report that their service is not connected; they do not pretend to execute those operations.
 
 ## Current Rust crates
 
 | Crate | Responsibility |
 | --- | --- |
-| `native/crates/ide-core` | Shared IDs, commands and app types |
-| `native/crates/editor-engine` | UTF-8 text buffer, edits, snapshot undo/redo |
-| `native/crates/workspace` | Workspace root and lexical relative-path guard |
-| `native/crates/language-service` | Diagnostic and language-service data models |
-| `native/crates/mobile-app` | Slint UI and Android/desktop app shell |
+| `ide-core` | Shared IDs, commands and app types |
+| `editor-engine` | UTF-8 text buffer, edits, snapshot undo/redo and editor session |
+| `ide-workspace` | Workspace filesystem operations and path-boundary checks |
+| `language-service` | Diagnostic and language-service data models |
+| `mobile-app` | egui/eframe workbench and Android/desktop entry points |
 
 ## UI and feature documentation
 
@@ -55,10 +59,6 @@ The `app` facade is a planned boundary; it is not yet a separate crate.
 - [Android architecture](docs/ANDROID_ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
 - [Porting ledger](port/ledger.md)
-
-## AI coding-agent instructions
-
-Read [AGENTS.md](AGENTS.md) first. Tool-specific guidance: [Claude](CLAUDE.md), [Gemini](GEMINI.md), [Copilot](.github/copilot-instructions.md), [Cursor](.cursor/rules/nodescale-code.mdc), and [Windsurf](.windsurfrules).
 
 ## Development
 
@@ -71,11 +71,11 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-Android builds require the Android SDK/NDK and the `aarch64-linux-android` target. See [Android architecture](docs/ANDROID_ARCHITECTURE.md). A desktop check does not prove APK packaging or device compatibility.
+Android builds require the Android SDK/NDK and the `aarch64-linux-android` target. CI checks the Android Rust library target; this does not prove APK packaging or real-device compatibility.
 
 ## Engineering principles
 
-1. No fake feature claims; incomplete work stays marked as planned.
+1. No fake feature claims; incomplete work stays marked as planned or partial.
 2. Keep core logic independent of UI and Android APIs.
 3. Use safe Rust by default and document any required unsafe boundary.
 4. Add behavior-focused tests, including Unicode and invalid-input cases.
@@ -84,4 +84,4 @@ Android builds require the Android SDK/NDK and the `aarch64-linux-android` targe
 
 ## Relationship to upstream projects
 
-This project uses the uploaded Code - OSS archive as an architectural reference and studies RSCode's Rust workspace organization. It is an independent implementation, not a mechanical TypeScript-to-Rust translation. Visual Studio Code is a Microsoft trademark; this project is not affiliated with or endorsed by Microsoft. RSCode is a separate project; this repository does not claim ownership of its code.
+This project studies Code - OSS and RSCode for architecture and workbench interaction patterns. It is an independent Rust implementation and does not copy proprietary Microsoft assets or branding. Visual Studio Code is a Microsoft trademark; this project is not affiliated with or endorsed by Microsoft. RSCode is a separate Rust project; preserve its Apache-2.0 license and NOTICE if any of its source code is ever adapted. This repository does not claim ownership of RSCode.

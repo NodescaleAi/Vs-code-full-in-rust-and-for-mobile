@@ -465,7 +465,20 @@ fn syntax_job(source: &str) -> egui::text::LayoutJob {
 
 impl eframe::App for NodescaleCode {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if self.light_theme { ctx.set_visuals(egui::Visuals::light()); } else { ctx.set_visuals(egui::Visuals::dark()); }
+        let mut visuals = if self.light_theme { egui::Visuals::light() } else { egui::Visuals::dark() };
+        if !self.light_theme {
+            visuals.panel_fill = egui::Color32::from_rgb(37, 37, 38);
+            visuals.window_fill = egui::Color32::from_rgb(37, 37, 38);
+            visuals.extreme_bg_color = egui::Color32::from_rgb(30, 30, 30);
+            visuals.faint_bg_color = egui::Color32::from_rgb(45, 45, 48);
+            visuals.code_bg_color = egui::Color32::from_rgb(30, 30, 30);
+            visuals.override_text_color = Some(egui::Color32::from_rgb(212, 212, 212));
+            visuals.selection.bg_fill = egui::Color32::from_rgb(38, 79, 120);
+            visuals.widgets.inactive.bg_fill = egui::Color32::from_rgb(55, 55, 60);
+            visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(70, 70, 76);
+            visuals.widgets.active.bg_fill = egui::Color32::from_rgb(0, 122, 204);
+        }
+        ctx.set_visuals(visuals);
         if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::P)) {
             self.show_palette = true;
             self.palette_query.clear();

@@ -2,18 +2,18 @@
 
 ## Target
 
-Android phones and tablets are the first-class product target. Application logic and editor behavior remain in Rust. Android-specific integration is isolated behind narrow platform interfaces.
+Android phones and tablets are first-class targets. Application logic and editor behavior remain in Rust. Android-specific integration is isolated behind narrow platform interfaces.
 
-## UI backend: Slint
+## UI backend: egui/eframe
 
-The initial UI shell uses Slint with its Rust API and Android Activity backend. The mobile application is a Rust library built as a `cdylib`; Android enters through the NativeActivity integration. The same UI component is used by the desktop development binary.
+The native workbench uses egui for immediate-mode UI and eframe for desktop and Android application integration.
 
-- Slint UI source: `native/crates/mobile-app/ui/main.slint`
-- Rust entry points: `native/crates/mobile-app/src/lib.rs`
-- Build integration: `native/crates/mobile-app/build.rs`
+- Rust UI: `native/crates/mobile-app/src/app.rs`
+- Android and desktop entry points: `native/crates/mobile-app/src/lib.rs`
+- Desktop runner: `native/crates/mobile-app/src/main.rs`
 - Cargo workspace: `native/Cargo.toml`
 
-Official platform guide: https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/
+The Android library uses eframe's NativeActivity integration and builds as a `cdylib`. The same Rust workbench is used by the desktop development binary.
 
 ## Required platform adapters
 
@@ -32,11 +32,11 @@ The editor engine must not depend on Android APIs or UI widgets. The UI sends co
 
 - Stable Rust toolchain and the `aarch64-linux-android` target.
 - Android SDK and NDK configured through `ANDROID_HOME` and `ANDROID_NDK_ROOT`.
-- NDK r30 or newer for the documented prebuilt Skia renderer path.
+- NDK r30 or newer for the current CI target-check environment.
 - Java only if the selected APK packaging workflow requires it.
 
 The repository CI checks the Rust Android library target. A successful cross-target check is not the same as a packaged, installed, device-tested APK.
 
 ## Initial device verification
 
-The first Android milestone must produce and install a debug APK, open a workspace through the Android document picker, edit UTF-8 text, save it, and survive background/foreground lifecycle transitions.
+The first Android release milestone must produce and install a debug APK, open a workspace through the Android document picker, edit UTF-8 text, save it, and survive background/foreground lifecycle transitions.

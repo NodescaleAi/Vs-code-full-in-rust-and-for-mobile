@@ -50,7 +50,7 @@ fn default_workspace_root() -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let root = std::env::temp_dir().join(format!("nodescale-app-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
     std::fs::create_dir_all(root.join("src")).expect("create isolated test workspace");
-    std::fs::write(root.join("src/main.rs"), "fn main() {}\n").expect("seed main file");
+    std::fs::write(root.join("src/main.rs"), "fn main() { println!(\"Welcome to Nodescale Code\"); }\n").expect("seed main file");
     std::fs::write(root.join("src/lib.rs"), "pub fn welcome() -> &'static str {\n    \"Hello from Nodescale Code\"\n}\n").expect("seed lib file");
     root
 }

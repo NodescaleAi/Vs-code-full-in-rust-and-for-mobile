@@ -20,6 +20,7 @@ pub struct NodescaleCode {
     show_palette: bool,
     palette_query: String,
     search_query: String,
+    replace_with: String,
     new_file_name: String,
     commit_message: String,
     terminal_input: String,
@@ -49,6 +50,7 @@ impl Default for NodescaleCode {
             show_palette: false,
             palette_query: String::new(),
             search_query: String::new(),
+            replace_with: String::new(),
             new_file_name: String::new(),
             commit_message: String::new(),
             terminal_input: String::new(),
@@ -122,6 +124,24 @@ impl NodescaleCode {
         self.status = format!("Created {path} in the demo workspace");
     }
 
+    fn replace_all(&mut self) {
+        let needle = self.search_query.clone();
+        if needle.is_empty() {
+            self.status = "Enter text to replace".into();
+            return;
+        }
+        let replacement = self.replace_with.clone();
+        let mut count = 0usize;
+        for contents in self.files.values_mut() {
+            count += contents.matches(&needle).count();
+            *contents = contents.replace(&needle, &replacement);
+        }
+        if let Some(contents) = self.files.get(&self.filename) {
+            self.source = contents.clone();
+        }
+        self.status = format!("Replaced {count} occurrence(s) in the demo workspace");
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.heading("Nodescale Code");
@@ -192,6 +212,10 @@ impl NodescaleCode {
                 ui.strong("SEARCH");
                 ui.separator();
                 ui.add(egui::TextEdit::singleline(&mut self.search_query).hint_text("Search in workspace").desired_width(f32::INFINITY));
+                ui.add(egui::TextEdit::singleline(&mut self.replace_with).hint_text("Replace with").desired_width(f32::INFINITY));
+                if ui.button("Replace All").clicked() {
+                    self.replace_all();
+                }
                 if !self.search_query.is_empty() {
                     let q = self.search_query.to_lowercase();
                     let results: Vec<(String, usize, String)> = self.files.iter().flat_map(|(path, body)| {
@@ -621,6 +645,16 @@ mod tests {
         app.open_file("src/main.rs");
         assert!(app.source.contains("// local edit"));
         assert_eq!(app.open_tabs.len(), 2);
+    }
+
+    #[test]
+    fn replace_all_updates_open_workspace_documents() {
+        let mut app = NodescaleCode::default();
+        app.search_query = "Nodescale Code".into();
+        app.replace_with = "Nodescale Editor".into();
+        app.replace_all();
+        assert!(app.source.contains("Nodescale Editor"));
+        assert!(!app.source.contains("Nodescale Code"));
     }
 
     #[test]

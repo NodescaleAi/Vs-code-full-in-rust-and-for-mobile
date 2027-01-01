@@ -38,9 +38,25 @@ pub struct NodescaleCode {
     confirm_delete: bool,
 }
 
+#[cfg(not(test))]
+fn default_workspace_root() -> PathBuf {
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+#[cfg(test)]
+fn default_workspace_root() -> PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    let root = std::env::temp_dir().join(format!("nodescale-app-test-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    std::fs::create_dir_all(root.join("src")).expect("create isolated test workspace");
+    std::fs::write(root.join("src/main.rs"), "fn main() {}\\n").expect("seed main file");
+    std::fs::write(root.join("src/lib.rs"), "pub fn test() {}\\n").expect("seed lib file");
+    root
+}
+
 impl Default for NodescaleCode {
     fn default() -> Self {
-        let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        let root = default_workspace_root();
         let workspace = Workspace::new(root.clone());
         let mut files = BTreeMap::new();
         let mut saved = BTreeMap::new();

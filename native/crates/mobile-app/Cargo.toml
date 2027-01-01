@@ -13,10 +13,8 @@ name = "nodescale-code"
 path = "src/main.rs"
 
 [dependencies]
-slint = { version = "1.19.0", features = ["backend-android-activity-06"] }
-
-[build-dependencies]
-slint-build = "1.19.0"
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland", "android-game-activity"] }
+egui = "0.31.1"
 
 [lints]
 workspace = true

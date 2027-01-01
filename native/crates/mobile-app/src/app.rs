@@ -25,6 +25,7 @@ pub struct NodescaleCode {
     search_query: String,
     replace_with: String,
     new_file_name: String,
+    save_as_name: String,
     commit_message: String,
     terminal_input: String,
     terminal_lines: Vec<String>,
@@ -79,6 +80,7 @@ impl Default for NodescaleCode {
             search_query: String::new(),
             replace_with: String::new(),
             new_file_name: String::new(),
+            save_as_name: String::new(),
             commit_message: String::new(),
             terminal_input: String::new(),
             terminal_lines: vec!["Nodescale Code terminal panel".into(), "Workspace files are loaded from disk.".into()],
@@ -121,6 +123,44 @@ fn collect_workspace_files(
     Ok(())
 }
 
+fn path_parent_key(path: &str) -> String {
+    Path::new(path).parent()
+        .filter(|parent| *parent != Path::new("."))
+        .map(|parent| parent.to_string_lossy().replace('\\\\', "/"))
+        .unwrap_or_default()
+}
+
+fn draw_workspace_tree(
+    ui: &mut egui::Ui,
+    parent: &str,
+    directories: &BTreeSet<String>,
+    files: &BTreeMap<String, bool>,
+) -> Option<String> {
+    let child_directories: Vec<String> = directories.iter()
+        .filter(|path| path_parent_key(path) == parent)
+        .cloned().collect();
+    for path in child_directories {
+        let name = Path::new(&path).file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let mut selected_child = None;
+        let response = ui.collapsing(format!("📁 {name}"), |ui| {
+            selected_child = draw_workspace_tree(ui, &path, directories, files);
+        });
+        if response.header_response.clicked() { return Some(path); }
+        if selected_child.is_some() { return selected_child; }
+    }
+
+    let child_files: Vec<String> = files.keys()
+        .filter(|path| path_parent_key(path) == parent)
+        .cloned().collect();
+    for path in child_files {
+        let name = Path::new(&path).file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let dirty = files.get(&path).copied().unwrap_or(false);
+        let label = if dirty { format!("📄 {name}  ●") } else { format!("📄 {name}") };
+        if ui.selectable_label(false, label).clicked() { return Some(path); }
+    }
+    None
+}
+
 impl NodescaleCode {
     fn is_dirty(&self, path: &str) -> bool {
         self.files.get(path) != self.saved.get(path)
@@ -154,6 +194,30 @@ impl NodescaleCode {
                 self.status = format!("Saved {} to disk", self.filename);
             }
             Err(error) => self.status = format!("Save failed: {error}"),
+        }
+    }
+
+    fn save_as_file(&mut self) {
+        let path = self.save_as_name.trim().to_owned();
+        if path.is_empty() { self.status = "Enter a relative path for Save As".into(); return; }
+        if path == self.filename { self.save_file(); return; }
+        let Some(workspace) = self.workspace.as_ref() else { self.status = "Workspace unavailable".into(); return; };
+        let parent = Path::new(&path).parent().unwrap_or_else(|| Path::new(""));
+        let result = workspace.create_directories(parent)
+            .and_then(|()| workspace.create_file(Path::new(&path), &self.source));
+        match result {
+            Ok(()) => {
+                self.sync_active_file();
+                self.files.insert(path.clone(), self.source.clone());
+                self.saved.insert(path.clone(), self.source.clone());
+                self.filename = path.clone();
+                if !self.open_tabs.contains(&path) { self.open_tabs.push(path.clone()); }
+                self.selected_path = path.clone();
+                self.save_as_name.clear();
+                self.refresh_workspace();
+                self.status = format!("Saved a copy as {path}");
+            }
+            Err(error) => self.status = format!("Save As failed: {error}"),
         }
     }
 
@@ -194,13 +258,15 @@ impl NodescaleCode {
         match result {
             Ok(()) => {
                 let old_prefix = format!("{from}/");
-                let file_moves: Vec<(String, String)> = self.files.keys().filter_map(|key| {
-                    (key == &from || key.starts_with(&old_prefix)).then(|| (key.clone(), format!("{to}{}", &key[from.len()..])))
-                }).collect();
+                let file_moves: Vec<(String, String)> = self.files.keys()
+                    .filter(|key| *key == &from || key.starts_with(&old_prefix))
+                    .map(|key| (key.clone(), format!("{to}{}", &key[from.len()..])))
+                    .collect();
                 for (old, new) in file_moves { if let Some(value) = self.files.remove(&old) { self.files.insert(new, value); } }
-                let saved_moves: Vec<(String, String)> = self.saved.keys().filter_map(|key| {
-                    (key == &from || key.starts_with(&old_prefix)).then(|| (key.clone(), format!("{to}{}", &key[from.len()..])))
-                }).collect();
+                let saved_moves: Vec<(String, String)> = self.saved.keys()
+                    .filter(|key| *key == &from || key.starts_with(&old_prefix))
+                    .map(|key| (key.clone(), format!("{to}{}", &key[from.len()..])))
+                    .collect();
                 for (old, new) in saved_moves { if let Some(value) = self.saved.remove(&old) { self.saved.insert(new, value); } }
                 for tab in &mut self.open_tabs {
                     if tab == &from || tab.starts_with(&old_prefix) { *tab = format!("{to}{}", &tab[from.len()..]); }
@@ -348,23 +414,19 @@ impl NodescaleCode {
                     if ui.small_button("＋ File").clicked() { self.new_file_name = "untitled.rs".into(); }
                 });
                 ui.separator();
-                ui.collapsing("WORKSPACE FILES", |ui| {
-                    let folders: Vec<String> = self.directories.iter().cloned().collect();
-                    for path in folders {
-                        if ui.selectable_label(self.selected_path == path, format!("📁 {path}/")).clicked() {
-                            self.selected_path = path.clone(); self.rename_to = path;
-                        }
+                let dirty_files: BTreeMap<String, bool> = self.files.keys()
+                    .map(|path| (path.clone(), self.is_dirty(path))).collect();
+                let directories = self.directories.clone();
+                let files = dirty_files;
+                let selected = draw_workspace_tree(ui, "", &directories, &files);
+                if let Some(path) = selected {
+                    self.selected_path = path.clone();
+                    self.rename_to = path.clone();
+                    if self.files.contains_key(&path) {
+                        self.sync_active_file();
+                        self.open_file(&path);
                     }
-                    let paths: Vec<String> = self.files.keys().cloned().collect();
-                    for path in paths {
-                        let dirty = self.is_dirty(&path);
-                        let label = if dirty { format!("{}  ●", path) } else { path.clone() };
-                        if ui.selectable_label(self.selected_path == path || path == self.filename, label).clicked() {
-                            self.selected_path = path.clone(); self.rename_to = path.clone();
-                            self.sync_active_file(); self.open_file(&path);
-                        }
-                    }
-                });
+                }
                 ui.separator();
                 ui.label("NEW FILE");
                 ui.horizontal(|ui| {
@@ -530,6 +592,11 @@ impl NodescaleCode {
                 self.side = SideView::Explorer;
                 self.show_sidebar = true;
             }
+        });
+        ui.horizontal(|ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.save_as_name)
+                .hint_text("Save As: relative/path.ext").desired_width(210.0));
+            if ui.small_button("Save As").clicked() { self.save_as_file(); }
         });
         ui.separator();
         ui.horizontal(|ui| {
@@ -833,9 +900,11 @@ mod tests {
 
     #[test]
     fn rename_and_delete_selected_files_change_the_filesystem() {
-        let mut app = NodescaleCode::default();
-        app.selected_path = "src/main.rs".into();
-        app.rename_to = "src/renamed.rs".into();
+        let mut app = NodescaleCode {
+            selected_path: "src/main.rs".into(),
+            rename_to: "src/renamed.rs".into(),
+            ..NodescaleCode::default()
+        };
         app.rename_selected();
         assert!(app.workspace.as_ref().unwrap().read_file(Path::new("src/renamed.rs")).is_ok());
         app.selected_path = "src/renamed.rs".into();

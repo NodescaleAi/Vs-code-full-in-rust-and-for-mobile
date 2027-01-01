@@ -12,35 +12,37 @@ Status meanings:
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Rust workspace and crate boundaries | Implemented | Core, editor, workspace, language-service, mobile-app crates |
-| Slint application shell | Partial | Initial screen; interaction and Android packaging still need validation |
-| Android NativeActivity entry point | Unverified | Code exists; APK/device test pending |
-| Desktop preview entry point | Partial | Development shell only |
-| Responsive phone/tablet navigation | Planned | Design specification in UI_DESIGN.md |
-| Themes and design tokens | Planned | Dark theme is the initial design reference |
+| Rust workspace and crate boundaries | Implemented | Core, editor, workspace, language-service and mobile-app crates |
+| egui/eframe application shell | Partial | Shared desktop/Android entry points and workbench navigation |
+| Android NativeActivity entry point | Unverified | Android Rust target check passes; APK/device test pending |
+| Desktop application entry point | Partial | Development workbench shell |
+| Responsive phone/tablet navigation | Partial | Compact activity navigation on narrow screens; further drawer and IME work required |
+| Dark/light appearance toggle | Partial | Runtime toggle; persistent preferences not yet implemented |
+| Command Palette | Partial | Basic command filtering and dispatch; not a full fuzzy command registry |
 
 ## Editor
 
 | Feature | Status | Notes |
 | --- | --- | --- |
 | UTF-8 text buffer | Implemented | Byte-range edits validate character boundaries |
-| Snapshot undo/redo | Implemented | Basic buffer history |
-| Cursor and selection model | Planned | |
-| Multi-cursor editing | Planned | |
-| Syntax highlighting | Planned | |
-| Line numbers and minimap | Planned | Minimap is optional on phone |
-| Find/replace | Planned | |
-| Tabs and dirty state | Planned | |
+| Snapshot undo/redo | Implemented | Core buffer history; not yet fully wired to UI |
+| Cursor and selection model | Implemented | Editor session model with UTF-8 boundary handling |
+| Multi-cursor editing | Partial | Core operations and tests exist; UI integration incomplete |
+| Syntax highlighting | Partial | Basic Rust-oriented syntax colours; no full TextMate grammar engine in UI |
+| Editor text input | Partial | egui multiline editor edits active in-memory document |
+| Tabs and dirty state | Partial | Single active tab presentation; multi-document tab management pending |
+| Line numbers and minimap | Planned | |
+| Find/replace | Partial | Workspace text search preview; replace workflow pending |
 | Large-file/virtualized rendering | Planned | |
 
 ## Project and files
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Lexical workspace path guard | Implemented | Not a symlink security boundary |
-| Android Storage Access Framework | Planned | Required for user-selected workspace access |
-| File explorer and file operations | Planned | |
-| Search across workspace | Planned | |
+| Workspace filesystem service | Implemented | Safe relative-path checks, file CRUD and directory listing with tests |
+| In-memory sample Explorer | Partial | Create/open sample files for current session only |
+| Persistent file open/save UI | Planned | Android SAF integration and desktop workspace binding needed |
+| Workspace search preview | Partial | Searches the in-memory sample documents |
 | Autosave and recovery | Planned | |
 
 ## Developer tools
@@ -49,24 +51,25 @@ Status meanings:
 | --- | --- | --- |
 | Language diagnostic data model | Implemented | Transport and LSP client not yet present |
 | LSP client and completion | Planned | |
-| Integrated terminal | Planned | Android process constraints require design |
-| Git status/diff/commit | Planned | |
+| Terminal panel | Partial | Interactive transcript only; does not execute shell commands |
+| Git UI preview | Partial | Dirty/stage/commit-message state only; no Git repository operations |
 | Debug Adapter Protocol | Planned | |
 | Build/run task system | Planned | |
-| Extension host/API | Planned | Sandboxing and permissions required |
+| Extension catalog/host | Planned | Static preview only; no install or execution |
 
 ## Mobile platform
 
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Touch-first design specification | Implemented | See UI_DESIGN.md |
+| Hardware keyboard shortcuts | Partial | Command Palette and save shortcuts |
 | IME composition and keyboard toolbar | Planned | |
-| Hardware keyboard shortcuts | Planned | |
 | Back navigation and lifecycle recovery | Planned | |
+| Android Storage Access Framework | Planned | |
 | Clipboard and share integration | Planned | |
 | Accessibility and screen reader behavior | Planned | |
 | APK/AAB release pipeline | Planned | |
 
 ## Release gate
 
-Do not call the product a complete IDE or publish a release until core editing, workspace storage, Android packaging, lifecycle, accessibility, and device tests are complete.
+Do not call the product a complete IDE or publish a release until persistent workspace editing, core editor interactions, Android packaging, lifecycle, accessibility, real developer tools and device tests are complete.

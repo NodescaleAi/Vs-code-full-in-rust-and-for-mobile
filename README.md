@@ -2,7 +2,7 @@
 
 A Rust-first, Android-first code editor and development environment by NodescaleAi, with desktop support.
 
-> **Project status: early workbench foundation.** The application now uses egui/eframe and has an interactive VS Code-inspired shell. The editor workspace shown in the current app is in-memory; filesystem persistence, real terminal execution, Git operations, LSP, debugging, and extension hosting are not yet complete. This is an independent implementation, not a complete VS Code port.
+> **Project status: early workbench with disk-backed workspace integration.** The egui/eframe app now loads files and folders from its current working directory through `ide-workspace`; Explorer refresh, create file/folder, open, edit, save, rename, and delete actions are connected to filesystem operations. Android Storage Access Framework integration is still pending, so the current root is the process working directory. Real terminal execution, Git operations, LSP, debugging, and extension hosting remain unfinished. This is an independent implementation, not a complete VS Code port.
 
 ## Product goals
 
@@ -33,12 +33,12 @@ A Rust-first, Android-first code editor and development environment by Nodescale
 
 - VS Code-inspired activity rail, Explorer, Search, Source Control, Run & Debug, Extensions, Testing, and Settings views.
 - Editor tabs, breadcrumbs, code editing, basic syntax colours for common programming languages, line/column status, and save-state feedback.
-- Search across the sample workspace files.
+- Search across files loaded from the current workspace directory.
 - Git change/staging and commit-message interface preview.
 - Problems, Output, Terminal, and Debug Console panels.
 - Command Palette, dark/light appearance toggle, and responsive phone/tablet layout.
 
-The current UI sample workspace is held in application memory. Save does not yet write to disk. Terminal, Git, build/run, test, debugger, and extension controls clearly report that their service is not connected; they do not pretend to execute those operations.
+The Explorer and editor are connected to the `ide-workspace` filesystem service. File and folder operations are written to disk, and the app can refresh its workspace view. The initial root is the process working directory; a proper Android Storage Access Framework picker and permission lifecycle are still needed. Terminal, Git, build/run, test, debugger, and extension controls clearly report that their service is not connected; they do not pretend to execute those operations.
 
 ## Current Rust crates
 

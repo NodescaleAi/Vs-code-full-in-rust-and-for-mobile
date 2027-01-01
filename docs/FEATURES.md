@@ -40,9 +40,9 @@ Status meanings:
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Workspace filesystem service | Implemented | Safe relative-path checks, file CRUD and directory listing with tests |
-| In-memory sample Explorer | Partial | Create/open sample files for current session only |
-| Persistent file open/save UI | Planned | Android SAF integration and desktop workspace binding needed |
-| Workspace search preview | Partial | Searches the in-memory sample documents |
+| Workspace Explorer | Partial | Loads disk-backed files and directories; refresh, create, rename and delete are wired through `ide-workspace`; build/device verification pending |
+| Persistent file open/save UI | Partial | Current-working-directory loading, open, edit and save are wired; Android SAF picker and permission lifecycle remain planned |
+| Workspace search preview | Partial | Searches files loaded from the current workspace; replacement edits remain in memory until each file is saved |
 | Autosave and recovery | Planned | |
 
 ## Developer tools

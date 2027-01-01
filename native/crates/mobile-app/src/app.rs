@@ -1,5 +1,7 @@
 use eframe::egui;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use ide_workspace::{EntryKind, Workspace};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SideView { Explorer, Search, Git, Run, Extensions, Testing, Settings }
@@ -28,21 +30,28 @@ pub struct NodescaleCode {
     staged: BTreeSet<String>,
     status: String,
     light_theme: bool,
+    workspace: Option<Workspace>,
+    workspace_root: String,
+    selected_path: String,
+    rename_to: String,
+    new_folder_name: String,
+    confirm_delete: bool,
 }
 
 impl Default for NodescaleCode {
     fn default() -> Self {
+        let root = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+        let workspace = Workspace::new(root.clone());
         let mut files = BTreeMap::new();
-        files.insert("src/main.rs".into(), "fn main() {\n    println!(\"Welcome to Nodescale Code\");\n}\n".into());
-        files.insert("src/lib.rs".into(), "pub fn welcome() -> &'static str {\n    \"Hello from Nodescale Code\"\n}\n".into());
-        files.insert("Cargo.toml".into(), "[package]\nname = \"nodescale-project\"\nversion = \"0.1.0\"\nedition = \"2024\"\n".into());
-        files.insert("README.md".into(), "# Nodescale Code Project\n\nA Rust project opened in Nodescale Code.\n".into());
+        let mut saved = BTreeMap::new();
+        let _ = collect_workspace_files(&workspace, Path::new(""), &mut files, &mut saved, 0);
+        let filename = files.keys().next().cloned().unwrap_or_default();
+        let source = files.get(&filename).cloned().unwrap_or_default();
         Self {
-            saved: files.clone(),
-            files,
-            filename: "src/main.rs".into(),
-            open_tabs: vec!["src/main.rs".into()],
-            source: "fn main() {\n    println!(\"Welcome to Nodescale Code\");\n}\n".into(),
+            files, saved,
+            filename: filename.clone(),
+            open_tabs: if filename.is_empty() { Vec::new() } else { vec![filename] },
+            source,
             side: SideView::Explorer,
             bottom: BottomView::Terminal,
             show_sidebar: true,
@@ -54,15 +63,43 @@ impl Default for NodescaleCode {
             new_file_name: String::new(),
             commit_message: String::new(),
             terminal_input: String::new(),
-            terminal_lines: vec![
-                "Nodescale Code integrated terminal".into(),
-                "Preview shell: commands are not executed yet.".into(),
-            ],
+            terminal_lines: vec!["Nodescale Code terminal panel".into(), "Workspace files are loaded from disk.".into()],
             staged: BTreeSet::new(),
-            status: "Rust · UTF-8 · LF".into(),
+            status: format!("Workspace: {}", root.display()),
             light_theme: false,
+            workspace: Some(workspace),
+            workspace_root: root.display().to_string(),
+            selected_path: String::new(),
+            rename_to: String::new(),
+            new_folder_name: String::new(),
+            confirm_delete: false,
         }
     }
+}
+
+fn collect_workspace_files(
+    workspace: &Workspace,
+    relative: &Path,
+    files: &mut BTreeMap<String, String>,
+    saved: &mut BTreeMap<String, String>,
+    depth: usize,
+) -> std::io::Result<()> {
+    if depth > 32 { return Ok(()); }
+    for entry in workspace.list_directory(relative)? {
+        if matches!(entry.name.as_str(), ".git" | "target" | ".idea" | ".gradle") { continue; }
+        let key = entry.relative_path.to_string_lossy().replace('\\\\', "/");
+        match entry.kind {
+            EntryKind::Directory => collect_workspace_files(workspace, &entry.relative_path, files, saved, depth + 1)?,
+            EntryKind::File => {
+                if let Ok(contents) = workspace.read_file(&entry.relative_path) {
+                    saved.insert(key.clone(), contents.clone());
+                    files.insert(key, contents);
+                }
+            }
+            EntryKind::Symlink => {}
+        }
+    }
+    Ok(())
 }
 
 impl NodescaleCode {
@@ -86,10 +123,78 @@ impl NodescaleCode {
     }
 
     fn save_file(&mut self) {
+        if self.filename.is_empty() { self.status = "No file is open".into(); return; }
         self.sync_active_file();
-        self.saved.insert(self.filename.clone(), self.source.clone());
-        self.staged.remove(&self.filename);
-        self.status = format!("Saved {} in this demo session", self.filename);
+        let result = self.workspace.as_ref()
+            .ok_or_else(|| std::io::Error::other("workspace is unavailable"))
+            .and_then(|workspace| workspace.write_file(Path::new(&self.filename), &self.source));
+        match result {
+            Ok(()) => {
+                self.saved.insert(self.filename.clone(), self.source.clone());
+                self.staged.remove(&self.filename);
+                self.status = format!("Saved {} to disk", self.filename);
+            }
+            Err(error) => self.status = format!("Save failed: {error}"),
+        }
+    }
+
+    fn refresh_workspace(&mut self) {
+        let Some(workspace) = self.workspace.as_ref() else { self.status = "Workspace unavailable".into(); return; };
+        let mut disk_files = BTreeMap::new();
+        let mut disk_saved = BTreeMap::new();
+        match collect_workspace_files(workspace, Path::new(""), &mut disk_files, &mut disk_saved, 0) {
+            Ok(()) => {
+                for (path, contents) in &self.files {
+                    if self.is_dirty(path) { disk_files.insert(path.clone(), contents.clone()); }
+                }
+                self.files = disk_files;
+                self.saved = disk_saved;
+                if !self.filename.is_empty() && !self.files.contains_key(&self.filename) {
+                    self.filename.clear(); self.source.clear();
+                }
+                self.status = "Explorer refreshed from disk".into();
+            }
+            Err(error) => self.status = format!("Refresh failed: {error}"),
+        }
+    }
+
+    fn rename_selected(&mut self) {
+        let from = self.selected_path.clone();
+        let to = self.rename_to.trim().to_owned();
+        if from.is_empty() || to.is_empty() { self.status = "Select an item and enter its new relative path".into(); return; }
+        let result = self.workspace.as_ref().ok_or_else(|| std::io::Error::other("workspace unavailable"))
+            .and_then(|workspace| workspace.rename(Path::new(&from), Path::new(&to)));
+        match result {
+            Ok(()) => {
+                if let Some(contents) = self.files.remove(&from) { self.files.insert(to.clone(), contents); }
+                if let Some(contents) = self.saved.remove(&from) { self.saved.insert(to.clone(), contents); }
+                for tab in &mut self.open_tabs { if *tab == from { *tab = to.clone(); } }
+                if self.filename == from { self.filename = to.clone(); }
+                self.selected_path = to.clone(); self.rename_to.clear(); self.refresh_workspace();
+                self.status = format!("Renamed {from} to {to}");
+            }
+            Err(error) => self.status = format!("Rename failed: {error}"),
+        }
+    }
+
+    fn delete_selected(&mut self) {
+        let path = self.selected_path.clone();
+        if path.is_empty() { self.status = "Select a file or folder first".into(); return; }
+        let result = self.workspace.as_ref().ok_or_else(|| std::io::Error::other("workspace unavailable"))
+            .and_then(|workspace| workspace.delete(Path::new(&path)));
+        match result {
+            Ok(()) => {
+                self.files.retain(|key, _| key != &path && !key.starts_with(&(path.clone() + "/")));
+                self.saved.retain(|key, _| key != &path && !key.starts_with(&(path.clone() + "/")));
+                self.open_tabs.retain(|tab| tab != &path && !tab.starts_with(&(path.clone() + "/")));
+                if self.filename == path || self.filename.starts_with(&(path.clone() + "/")) {
+                    self.filename.clear(); self.source.clear();
+                }
+                self.selected_path.clear(); self.confirm_delete = false; self.refresh_workspace();
+                self.status = format!("Deleted {path} from disk");
+            }
+            Err(error) => self.status = format!("Delete failed: {error}"),
+        }
     }
 
     fn close_tab(&mut self, path: &str) {
@@ -110,18 +215,31 @@ impl NodescaleCode {
     }
 
     fn create_file(&mut self) {
-        let path = self.new_file_name.trim().trim_start_matches('/').to_owned();
-        if path.is_empty() || path.contains("..") || self.files.contains_key(&path) {
-            self.status = "Enter a new relative file path".into();
-            return;
+        let path = self.new_file_name.trim().to_owned();
+        if path.is_empty() || self.files.contains_key(&path) { self.status = "Enter a new relative file path".into(); return; }
+        let Some(workspace) = self.workspace.as_ref() else { self.status = "Workspace unavailable".into(); return; };
+        let parent = Path::new(&path).parent().unwrap_or_else(|| Path::new(""));
+        let result = workspace.create_directories(parent).and_then(|()| workspace.create_file(Path::new(&path), ""));
+        match result {
+            Ok(()) => {
+                self.files.insert(path.clone(), String::new()); self.saved.insert(path.clone(), String::new());
+                self.filename = path.clone(); self.open_tabs.push(path.clone()); self.source.clear();
+                self.selected_path = path.clone(); self.new_file_name.clear(); self.side = SideView::Explorer;
+                self.status = format!("Created {path} on disk");
+            }
+            Err(error) => self.status = format!("Create failed: {error}"),
         }
-        self.files.insert(path.clone(), String::new());
-        self.filename = path.clone();
-        self.open_tabs.push(path.clone());
-        self.source.clear();
-        self.new_file_name.clear();
-        self.side = SideView::Explorer;
-        self.status = format!("Created {path} in the demo workspace");
+    }
+
+    fn create_folder(&mut self) {
+        let path = self.new_folder_name.trim().to_owned();
+        if path.is_empty() { self.status = "Enter a relative folder path".into(); return; }
+        let result = self.workspace.as_ref().ok_or_else(|| std::io::Error::other("workspace unavailable"))
+            .and_then(|workspace| workspace.create_directories(Path::new(&path)));
+        match result {
+            Ok(()) => { self.new_folder_name.clear(); self.selected_path = path.clone(); self.refresh_workspace(); self.status = format!("Created folder {path}"); }
+            Err(error) => self.status = format!("Folder creation failed: {error}"),
+        }
     }
 
     fn replace_all(&mut self) {
@@ -139,7 +257,7 @@ impl NodescaleCode {
         if let Some(contents) = self.files.get(&self.filename) {
             self.source = contents.clone();
         }
-        self.status = format!("Replaced {count} occurrence(s) in the demo workspace");
+        self.status = format!("Replaced {count} occurrence(s) in memory; save changed files to persist them");
     }
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
@@ -187,16 +305,20 @@ impl NodescaleCode {
         match self.side {
             SideView::Explorer => {
                 ui.strong("EXPLORER");
+                ui.small(self.workspace_root.clone());
+                ui.horizontal(|ui| {
+                    if ui.small_button("↻ Refresh").clicked() { self.refresh_workspace(); }
+                    if ui.small_button("＋ File").clicked() { self.new_file_name = "untitled.rs".into(); }
+                });
                 ui.separator();
-                ui.collapsing("NODESCALE PROJECT", |ui| {
+                ui.collapsing("WORKSPACE FILES", |ui| {
                     let paths: Vec<String> = self.files.keys().cloned().collect();
                     for path in paths {
                         let dirty = self.is_dirty(&path);
-                        let label = format!("{} {}", if path == self.filename { "›" } else { " " }, path);
-                        let label = if dirty { format!("{label}  ●") } else { label };
-                        if ui.selectable_label(path == self.filename, label).clicked() {
-                            self.sync_active_file();
-                            self.open_file(&path);
+                        let label = if dirty { format!("{}  ●", path) } else { path.clone() };
+                        if ui.selectable_label(self.selected_path == path || path == self.filename, label).clicked() {
+                            self.selected_path = path.clone(); self.rename_to = path.clone();
+                            self.sync_active_file(); self.open_file(&path);
                         }
                     }
                 });
@@ -204,9 +326,29 @@ impl NodescaleCode {
                 ui.label("NEW FILE");
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.new_file_name).hint_text("src/new_file.rs").desired_width(130.0));
-                    if ui.small_button("+").on_hover_text("Create file").clicked() { self.create_file(); }
+                    if ui.small_button("Create").clicked() { self.create_file(); }
                 });
-                ui.small("Files are held in this demo session.");
+                ui.label("NEW FOLDER");
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.new_folder_name).hint_text("src/modules").desired_width(130.0));
+                    if ui.small_button("Create").clicked() { self.create_folder(); }
+                });
+                ui.separator();
+                ui.label("RENAME SELECTED");
+                ui.add(egui::TextEdit::singleline(&mut self.rename_to).hint_text("new/relative/path").desired_width(f32::INFINITY));
+                ui.horizontal(|ui| {
+                    if ui.small_button("Rename").clicked() { self.rename_selected(); }
+                    if ui.small_button("Delete…").clicked() { self.confirm_delete = true; }
+                });
+                if self.confirm_delete {
+                    ui.group(|ui| {
+                        ui.colored_label(egui::Color32::LIGHT_RED, format!("Delete {}?", self.selected_path));
+                        ui.horizontal(|ui| {
+                            if ui.button("Confirm delete").clicked() { self.delete_selected(); }
+                            if ui.button("Cancel").clicked() { self.confirm_delete = false; }
+                        });
+                    });
+                }
             }
             SideView::Search => {
                 ui.strong("SEARCH");
@@ -232,7 +374,7 @@ impl NodescaleCode {
                         }
                     }
                 } else {
-                    ui.small("Type to search all open demo files.");
+                    ui.small("Type to search files loaded from the workspace.");
                 }
             }
             SideView::Git => {
@@ -407,7 +549,7 @@ impl NodescaleCode {
                     });
                     ui.horizontal(|ui| {
                         ui.label("$");
-                        let response = ui.add(egui::TextEdit::singleline(&mut self.terminal_input).hint_text("Command preview — not executed").desired_width(f32::INFINITY));
+                        let response = ui.add(egui::TextEdit::singleline(&mut self.terminal_input).hint_text("Terminal backend is not connected").desired_width(f32::INFINITY));
                         if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                             let command = self.terminal_input.trim().to_owned();
                             if !command.is_empty() {

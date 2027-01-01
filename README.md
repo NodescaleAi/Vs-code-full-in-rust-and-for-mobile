@@ -32,7 +32,7 @@ A Rust-first, Android-first code editor and development environment by Nodescale
 ## Current workbench
 
 - VS Code-inspired activity rail, Explorer, Search, Source Control, Run & Debug, Extensions, Testing, and Settings views.
-- Editor tabs, breadcrumbs, code editing, Rust-oriented syntax colours, line/column status, and save-state feedback.
+- Editor tabs, breadcrumbs, code editing, basic syntax colours for common programming languages, line/column status, and save-state feedback.
 - Search across the sample workspace files.
 - Git change/staging and commit-message interface preview.
 - Problems, Output, Terminal, and Debug Console panels.

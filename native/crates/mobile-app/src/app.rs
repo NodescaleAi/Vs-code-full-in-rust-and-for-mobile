@@ -34,7 +34,7 @@ impl Default for NodescaleCode {
             palette_query: String::new(),
             status: "Rust · UTF-8 · LF".into(),
             terminal_input: String::new(),
-            terminal_lines: vec!["Nodescale Code Rust workbench".into(), "Terminal backend will connect to a PTY service.".into()],
+            terminal_lines: vec!["Nodescale Code Rust workbench".into(), "Terminal backend is not connected yet.".into()],
             dirty: false,
         }
     }
@@ -71,26 +71,38 @@ impl NodescaleCode {
             match self.side {
                 SideView::Explorer => {
                     ui.collapsing("NODESCALE CODE", |ui| {
-                        ui.collapsing("src", |ui| { if ui.selectable_label(self.filename == "main.rs", "🦀 main.rs").clicked() { self.filename = "main.rs".into(); } });
+                        ui.collapsing("src", |ui| { if ui.selectable_label(self.filename == "main.rs", "main.rs").clicked() { self.filename = "main.rs".into(); } });
                         ui.label("Cargo.toml");
                         ui.label("README.md");
                     });
                     ui.collapsing("OUTLINE", |ui| { ui.label("main"); });
                 }
-                SideView::Search => { ui.label("Find in files"); let mut q=String::new(); ui.text_edit_singleline(&mut q); }
-                SideView::Git => { ui.label("Changes"); ui.label(if self.dirty { "M  main.rs" } else { "No changes detected" }); }
-                SideView::Run => { ui.label("Run and Debug"); ui.button("Start Debugging"); }
-                SideView::Extensions => { ui.label("Extension gallery integration pending"); }
-                SideView::Testing => { ui.label("Test discovery integration pending"); }
+                SideView::Search => {
+                    ui.label("Find in files");
+                    ui.label("Workspace search is not connected yet.");
+                }
+                SideView::Git => {
+                    ui.label("Changes");
+                    ui.label(if self.dirty { "M  main.rs" } else { "No changes detected" });
+                }
+                SideView::Run => {
+                    ui.label("Run and Debug");
+                    if ui.button("Start Debugging").clicked() {
+                        self.status = "Debug adapter is not connected".into();
+                    }
+                }
+                SideView::Extensions => { ui.label("Extension gallery is not connected yet."); }
+                SideView::Testing => { ui.label("Test discovery is not connected yet."); }
             }
         });
     }
 
     fn editor(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.selectable_label(true, format!("{}{} ×", self.filename, if self.dirty { " ●" } else { "" }));
+            let tab = format!("{}{} ×", self.filename, if self.dirty { " ●" } else { "" });
+            let _ = ui.selectable_label(true, tab);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button("Save").clicked() { self.status = "Save service not connected yet".into(); }
+                if ui.button("Save").clicked() { self.status = "Save service is not connected yet".into(); }
             });
         });
         ui.separator();
@@ -104,7 +116,7 @@ impl NodescaleCode {
         if ui.add_sized(ui.available_size(), edit).changed() { self.dirty = true; }
         ui.horizontal_wrapped(|ui| {
             for key in ["TAB", "CTRL", "SHIFT", "ALT", "{ }", "( )", "[ ]", "=>", "::", "->", "=", ";"] {
-                if ui.small_button(key).clicked() { self.status = format!("Key: {key} (keyboard command wiring pending)"); }
+                if ui.small_button(key).clicked() { self.status = format!("Key helper: {key}"); }
             }
         });
     }
@@ -119,14 +131,14 @@ impl NodescaleCode {
             });
             ui.separator();
             match self.bottom {
-                BottomView::Problems => { ui.label("Diagnostics will appear here when language servers are connected."); }
+                BottomView::Problems => { ui.label("Diagnostics appear here when language servers are connected."); }
                 BottomView::Output => { ui.label("Application output"); }
                 BottomView::Debug => { ui.label("Debug adapter is not connected."); }
                 BottomView::Terminal => {
                     egui::ScrollArea::vertical().max_height(75.0).show(ui, |ui| { for line in &self.terminal_lines { ui.monospace(line); } });
                     ui.horizontal(|ui| {
                         ui.label("$");
-                        let response=ui.text_edit_singleline(&mut self.terminal_input);
+                        let response = ui.text_edit_singleline(&mut self.terminal_input);
                         if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                             self.terminal_lines.push(format!("> {}", self.terminal_input));
                             self.terminal_input.clear();
@@ -146,7 +158,8 @@ impl NodescaleCode {
                         match command {
                             "View: Toggle Explorer" => self.show_sidebar = !self.show_sidebar,
                             "View: Toggle Panel" => self.show_bottom = !self.show_bottom,
-                            "File: Save" => self.status = "Save service not connected yet".into(),
+                            "File: Save" => self.status = "Save service is not connected yet".into(),
+                            "File: New Text File" => { self.filename = "untitled.rs".into(); self.source.clear(); self.dirty = true; }
                             _ => self.status = format!("Selected {command}"),
                         }
                         self.show_palette = false;
@@ -166,7 +179,14 @@ impl eframe::App for NodescaleCode {
         self.bottom_panel(ctx);
         egui::CentralPanel::default().show(ctx, |ui| self.editor(ui));
         egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
-            ui.horizontal(|ui| { ui.label("main"); ui.separator(); ui.label(&self.status); ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { ui.label(if self.dirty { "Unsaved" } else { "Ready" }); }); });
+            ui.horizontal(|ui| {
+                ui.label("main");
+                ui.separator();
+                ui.label(&self.status);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(if self.dirty { "Unsaved" } else { "Ready" });
+                });
+            });
         });
         self.palette(ctx);
     }

@@ -1,345 +1,486 @@
 use eframe::egui;
+use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SideView { Explorer, Search, Git, Run, Extensions, Testing }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SideView { Explorer, Search, Git, Run, Extensions, Testing, Settings }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BottomView { Problems, Output, Terminal, Debug }
 
 pub struct NodescaleCode {
-    source: String,
+    files: BTreeMap<String, String>,
+    saved: BTreeMap<String, String>,
     filename: String,
+    source: String,
     side: SideView,
     bottom: BottomView,
     show_sidebar: bool,
     show_bottom: bool,
     show_palette: bool,
     palette_query: String,
-    status: String,
+    search_query: String,
+    new_file_name: String,
+    commit_message: String,
     terminal_input: String,
     terminal_lines: Vec<String>,
-    dirty: bool,
+    staged: BTreeSet<String>,
+    status: String,
+    light_theme: bool,
 }
 
 impl Default for NodescaleCode {
     fn default() -> Self {
+        let mut files = BTreeMap::new();
+        files.insert("src/main.rs".into(), "fn main() {\n    println!(\"Welcome to Nodescale Code\");\n}\n".into());
+        files.insert("src/lib.rs".into(), "pub fn welcome() -> &'static str {\n    \"Hello from Nodescale Code\"\n}\n".into());
+        files.insert("Cargo.toml".into(), "[package]\nname = \"nodescale-project\"\nversion = \"0.1.0\"\nedition = \"2024\"\n".into());
+        files.insert("README.md".into(), "# Nodescale Code Project\n\nA Rust project opened in Nodescale Code.\n".into());
         Self {
+            saved: files.clone(),
+            files,
+            filename: "src/main.rs".into(),
             source: "fn main() {\n    println!(\"Welcome to Nodescale Code\");\n}\n".into(),
-            filename: "main.rs".into(),
             side: SideView::Explorer,
             bottom: BottomView::Terminal,
             show_sidebar: true,
             show_bottom: true,
             show_palette: false,
             palette_query: String::new(),
-            status: "Rust · UTF-8 · LF".into(),
+            search_query: String::new(),
+            new_file_name: String::new(),
+            commit_message: String::new(),
             terminal_input: String::new(),
             terminal_lines: vec![
-                "Nodescale Code Rust workbench".into(),
-                "Terminal backend is not connected yet.".into(),
+                "Nodescale Code integrated terminal".into(),
+                "Preview shell: commands are not executed yet.".into(),
             ],
-            dirty: false,
+            staged: BTreeSet::new(),
+            status: "Rust · UTF-8 · LF".into(),
+            light_theme: false,
         }
     }
 }
 
 impl NodescaleCode {
+    fn is_dirty(&self, path: &str) -> bool {
+        self.files.get(path) != self.saved.get(path)
+    }
+
+    fn sync_active_file(&mut self) {
+        self.files.insert(self.filename.clone(), self.source.clone());
+    }
+
+    fn open_file(&mut self, path: &str) {
+        if let Some(contents) = self.files.get(path).cloned() {
+            self.filename = path.to_owned();
+            self.source = contents;
+            self.status = format!("Opened {path}");
+        }
+    }
+
+    fn save_file(&mut self) {
+        self.sync_active_file();
+        self.saved.insert(self.filename.clone(), self.source.clone());
+        self.staged.remove(&self.filename);
+        self.status = format!("Saved {} in this demo session", self.filename);
+    }
+
+    fn create_file(&mut self) {
+        let path = self.new_file_name.trim().trim_start_matches('/').to_owned();
+        if path.is_empty() || path.contains("..") || self.files.contains_key(&path) {
+            self.status = "Enter a new relative file path".into();
+            return;
+        }
+        self.files.insert(path.clone(), String::new());
+        self.filename = path.clone();
+        self.source.clear();
+        self.new_file_name.clear();
+        self.side = SideView::Explorer;
+        self.status = format!("Created {path} in the demo workspace");
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
             ui.heading("Nodescale Code");
             ui.separator();
-            if ui.button("⌘ Command Palette").clicked() {
+            if ui.button("⌘ Commands").clicked() {
                 self.show_palette = true;
+                self.palette_query.clear();
             }
-            if ui.button("Explorer").clicked() {
-                self.side = SideView::Explorer;
-                self.show_sidebar = true;
-            }
-            if ui.button("Search").clicked() {
-                self.side = SideView::Search;
-                self.show_sidebar = true;
-            }
-            if ui.button("Git").clicked() {
-                self.side = SideView::Git;
-                self.show_sidebar = true;
-            }
-            if ui.button("Panel").clicked() {
-                self.show_bottom = !self.show_bottom;
-            }
-            if ui.button("Sidebar").clicked() {
-                self.show_sidebar = !self.show_sidebar;
+            if ui.button("Explorer").clicked() { self.side = SideView::Explorer; self.show_sidebar = true; }
+            if ui.button("Search").clicked() { self.side = SideView::Search; self.show_sidebar = true; }
+            if ui.button("Git").clicked() { self.side = SideView::Git; self.show_sidebar = true; }
+            if ui.button("Save").clicked() { self.save_file(); }
+            if ui.button("Panel").clicked() { self.show_bottom = !self.show_bottom; }
+            if ui.button(if self.light_theme { "Dark" } else { "Light" }).clicked() {
+                self.light_theme = !self.light_theme;
+                self.status = if self.light_theme { "Light theme".into() } else { "Dark theme".into() };
             }
         });
     }
 
-    fn sidebar(&mut self, ctx: &egui::Context) {
-        if !self.show_sidebar {
-            return;
-        }
-
-        egui::SidePanel::left("activity_bar")
-            .exact_width(48.0)
-            .show(ctx, |ui| {
-                ui.vertical_centered(|ui| {
-                    for (label, view) in [
-                        ("▤", SideView::Explorer),
-                        ("⌕", SideView::Search),
-                        ("⑂", SideView::Git),
-                        ("▷", SideView::Run),
-                        ("▦", SideView::Extensions),
-                        ("✓", SideView::Testing),
-                    ] {
-                        if ui.selectable_label(self.side == view, label).clicked() {
-                            self.side = view;
-                        }
+    fn activity_bar(&mut self, ctx: &egui::Context) {
+        if !self.show_sidebar { return; }
+        egui::SidePanel::left("activity_bar").exact_width(46.0).show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                for (label, view, hint) in [
+                    ("▤", SideView::Explorer, "Explorer"),
+                    ("⌕", SideView::Search, "Search"),
+                    ("⑂", SideView::Git, "Source Control"),
+                    ("▷", SideView::Run, "Run and Debug"),
+                    ("▦", SideView::Extensions, "Extensions"),
+                    ("✓", SideView::Testing, "Testing"),
+                    ("⚙", SideView::Settings, "Settings"),
+                ] {
+                    if ui.add(egui::Button::new(label).selected(self.side == view).min_size(egui::vec2(36.0, 42.0))).on_hover_text(hint).clicked() {
+                        self.side = view;
                     }
-                });
+                }
             });
+        });
+    }
 
-        // Keep the editor usable on narrow Android screens.
-        if ctx.screen_rect().width() >= 700.0 {
-            egui::SidePanel::left("primary_sidebar")
-                .default_width(205.0)
-                .show(ctx, |ui| {
-                    ui.strong(match self.side {
-                        SideView::Explorer => "EXPLORER",
-                        SideView::Search => "SEARCH",
-                        SideView::Git => "SOURCE CONTROL",
-                        SideView::Run => "RUN AND DEBUG",
-                        SideView::Extensions => "EXTENSIONS",
-                        SideView::Testing => "TESTING",
-                    });
-                    ui.separator();
-
-                    match self.side {
-                        SideView::Explorer => {
-                            ui.collapsing("NODESCALE CODE", |ui| {
-                                ui.collapsing("src", |ui| {
-                                    if ui
-                                        .selectable_label(self.filename == "main.rs", "main.rs")
-                                        .clicked()
-                                    {
-                                        self.filename = "main.rs".into();
-                                    }
-                                });
-                                ui.label("Cargo.toml");
-                                ui.label("README.md");
-                            });
-                            ui.collapsing("OUTLINE", |ui| {
-                                ui.label("main");
-                            });
-                        }
-                        SideView::Search => {
-                            ui.label("Find in files");
-                            ui.label("Workspace search is not connected yet.");
-                        }
-                        SideView::Git => {
-                            ui.label("Changes");
-                            ui.label(if self.dirty {
-                                "M  main.rs"
-                            } else {
-                                "No changes detected"
-                            });
-                        }
-                        SideView::Run => {
-                            ui.label("Run and Debug");
-                            if ui.button("Start Debugging").clicked() {
-                                self.status = "Debug adapter is not connected".into();
-                            }
-                        }
-                        SideView::Extensions => {
-                            ui.label("Extension gallery is not connected yet.");
-                        }
-                        SideView::Testing => {
-                            ui.label("Test discovery is not connected yet.");
+    fn side_contents(&mut self, ui: &mut egui::Ui) {
+        match self.side {
+            SideView::Explorer => {
+                ui.strong("EXPLORER");
+                ui.separator();
+                ui.collapsing("NODESCALE PROJECT", |ui| {
+                    let paths: Vec<String> = self.files.keys().cloned().collect();
+                    for path in paths {
+                        let dirty = self.is_dirty(&path);
+                        let label = format!("{} {}", if path == self.filename { "›" } else { " " }, path);
+                        let label = if dirty { format!("{label}  ●") } else { label };
+                        if ui.selectable_label(path == self.filename, label).clicked() {
+                            self.sync_active_file();
+                            self.open_file(&path);
                         }
                     }
                 });
+                ui.separator();
+                ui.label("NEW FILE");
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.new_file_name).hint_text("src/new_file.rs").desired_width(130.0));
+                    if ui.small_button("+").on_hover_text("Create file").clicked() { self.create_file(); }
+                });
+                ui.small("Files are held in this demo session.");
+            }
+            SideView::Search => {
+                ui.strong("SEARCH");
+                ui.separator();
+                ui.add(egui::TextEdit::singleline(&mut self.search_query).hint_text("Search in workspace").desired_width(f32::INFINITY));
+                if !self.search_query.is_empty() {
+                    let q = self.search_query.to_lowercase();
+                    let results: Vec<(String, usize, String)> = self.files.iter().flat_map(|(path, body)| {
+                        body.lines().enumerate().filter_map({
+                            let q = q.clone();
+                            move |(line, text)| text.to_lowercase().contains(&q).then(|| (path.clone(), line + 1, text.trim().to_owned()))
+                        })
+                    }).collect();
+                    ui.label(format!("{} results", results.len()));
+                    for (path, line, text) in results {
+                        if ui.selectable_label(false, format!("{path}:{line}  {text}")).clicked() {
+                            self.sync_active_file();
+                            self.open_file(&path);
+                        }
+                    }
+                } else {
+                    ui.small("Type to search all open demo files.");
+                }
+            }
+            SideView::Git => {
+                ui.strong("SOURCE CONTROL");
+                ui.separator();
+                let changed: Vec<String> = self.files.keys().filter(|p| self.is_dirty(p)).cloned().collect();
+                ui.label(format!("CHANGES ({})", changed.len()));
+                for path in changed {
+                    let mut checked = self.staged.contains(&path);
+                    if ui.checkbox(&mut checked, format!("M {path}")).changed() {
+                        if checked { self.staged.insert(path.clone()); } else { self.staged.remove(&path); }
+                    }
+                }
+                ui.add(egui::TextEdit::singleline(&mut self.commit_message).hint_text("Commit message").desired_width(f32::INFINITY));
+                if ui.button("Commit staged (preview)").clicked() {
+                    if self.staged.is_empty() || self.commit_message.trim().is_empty() {
+                        self.status = "Stage a file and enter a commit message first".into();
+                    } else {
+                        self.status = "Git is not connected; no commit was created".into();
+                    }
+                }
+                ui.small("Git operations are not connected to a repository.");
+            }
+            SideView::Run => {
+                ui.strong("RUN AND DEBUG");
+                ui.separator();
+                if ui.button("▶ Run Without Debugging").clicked() {
+                    self.show_bottom = true; self.bottom = BottomView::Output;
+                    self.status = "No build runner is connected".into();
+                }
+                if ui.button("🐞 Start Debugging").clicked() {
+                    self.show_bottom = true; self.bottom = BottomView::Debug;
+                    self.status = "No debug adapter is connected".into();
+                }
+                ui.label("BREAKPOINTS");
+                ui.small("No breakpoints set.");
+                ui.label("CALL STACK");
+                ui.small("Debugger not connected.");
+            }
+            SideView::Extensions => {
+                ui.strong("EXTENSIONS");
+                ui.separator();
+                ui.label("Built-in extension catalog preview");
+                for (name, description) in [
+                    ("Rust Analyzer", "Rust language support"),
+                    ("Python", "Python language support"),
+                    ("Prettier", "Code formatting"),
+                    ("Markdown", "Markdown editing and preview"),
+                ] {
+                    ui.group(|ui| {
+                        ui.strong(name);
+                        ui.small(description);
+                        ui.small("Extension host is not connected.");
+                    });
+                }
+            }
+            SideView::Testing => {
+                ui.strong("TESTING");
+                ui.separator();
+                if ui.button("▶ Run Tests").clicked() {
+                    self.show_bottom = true; self.bottom = BottomView::Output;
+                    self.status = "Test discovery is not connected".into();
+                }
+                ui.small("No test adapter is configured.");
+            }
+            SideView::Settings => {
+                ui.strong("SETTINGS");
+                ui.separator();
+                ui.checkbox(&mut self.light_theme, "Use light theme");
+                ui.label("Editor font size");
+                ui.small("More editor settings will be added with persistent preferences.");
+            }
+        }
+    }
+
+    fn sidebar(&mut self, ctx: &egui::Context) {
+        if !self.show_sidebar { return; }
+        let wide = ctx.screen_rect().width() >= 680.0;
+        if wide {
+            egui::SidePanel::left("primary_sidebar").default_width(225.0).resizable(true).show(ctx, |ui| {
+                self.side_contents(ui);
+            });
         }
     }
 
     fn editor(&mut self, ui: &mut egui::Ui) {
+        if ui.available_width() < 680.0 && self.show_sidebar {
+            ui.horizontal_wrapped(|ui| {
+                for (label, view) in [
+                    ("Files", SideView::Explorer), ("Search", SideView::Search), ("Git", SideView::Git),
+                    ("Run", SideView::Run), ("Extensions", SideView::Extensions), ("Settings", SideView::Settings),
+                ] {
+                    if ui.selectable_label(self.side == view, label).clicked() { self.side = view; }
+                }
+            });
+        }
         ui.horizontal(|ui| {
-            let tab = format!(
-                "{}{} ×",
-                self.filename,
-                if self.dirty { " ●" } else { "" }
-            );
-            let _ = ui.selectable_label(true, tab);
-            if ui.button("Save").clicked() {
-                self.status = "Save service is not connected yet".into();
+            let tab = format!("{}{}", self.filename, if self.is_dirty(&self.filename) { " ●" } else { "" });
+            ui.selectable_label(true, tab);
+            if ui.button("×").on_hover_text("Close active tab (preview)").clicked() {
+                self.status = "Keep at least one editor open".into();
+            }
+            if ui.button("＋").on_hover_text("New file").clicked() {
+                self.side = SideView::Explorer; self.show_sidebar = true;
             }
         });
         ui.separator();
         ui.horizontal(|ui| {
-            ui.small("src");
-            ui.small("›");
-            ui.small(&self.filename);
+            for part in self.filename.split('/') {
+                ui.small(part);
+                ui.small("›");
+            }
         });
         ui.separator();
 
+        let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| {
+            let mut job = syntax_job(text.as_str());
+            job.wrap.max_width = wrap_width;
+            ui.fonts_mut(|fonts| fonts.layout_job(job))
+        };
         let edit = egui::TextEdit::multiline(&mut self.source)
             .font(egui::TextStyle::Monospace)
             .desired_width(f32::INFINITY)
             .desired_rows(24)
-            .lock_focus(true);
-        let editor_height = (ui.available_height() - 34.0).max(100.0);
-        if ui
-            .add_sized([ui.available_width(), editor_height], edit)
-            .changed()
-        {
-            self.dirty = true;
+            .code_editor()
+            .layouter(&mut layouter);
+        let editor_height = (ui.available_height() - 26.0).max(100.0);
+        if ui.add_sized([ui.available_width(), editor_height], edit).changed() {
+            self.files.insert(self.filename.clone(), self.source.clone());
+            self.status = "Modified".into();
         }
+        let (line, col) = cursor_line_column(&self.source);
+        ui.horizontal(|ui| {
+            ui.small(format!("Ln {line}, Col {col}"));
+            ui.separator();
+            ui.small("UTF-8");
+            ui.separator();
+            ui.small("LF");
+            ui.separator();
+            ui.small("Spaces: 4");
+        });
+    }
 
-        ui.horizontal_wrapped(|ui| {
-            for key in ["TAB", "CTRL", "SHIFT", "ALT", "{ }", "( )", "[ ]", "=>", "::", "->", "=", ";"] {
-                if ui.small_button(key).clicked() {
-                    self.status = format!("Key helper: {key}");
+    fn bottom_panel(&mut self, ctx: &egui::Context) {
+        if !self.show_bottom { return; }
+        egui::TopBottomPanel::bottom("bottom_panel").resizable(true).default_height(145.0).show(ctx, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for (label, view) in [
+                    ("PROBLEMS", BottomView::Problems), ("OUTPUT", BottomView::Output),
+                    ("TERMINAL", BottomView::Terminal), ("DEBUG CONSOLE", BottomView::Debug),
+                ] {
+                    if ui.selectable_label(self.bottom == view, label).clicked() { self.bottom = view; }
+                }
+                if ui.button("×").on_hover_text("Hide panel").clicked() { self.show_bottom = false; }
+            });
+            ui.separator();
+            match self.bottom {
+                BottomView::Problems => { ui.label("No diagnostics. Connect a language server to report compiler errors."); }
+                BottomView::Output => { ui.label(&self.status); ui.small("Build and test output will appear here when task runners are connected."); }
+                BottomView::Debug => { ui.label("Debug adapter is not connected."); }
+                BottomView::Terminal => {
+                    egui::ScrollArea::vertical().max_height(76.0).show(ui, |ui| {
+                        for line in &self.terminal_lines { ui.monospace(line); }
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("$");
+                        let response = ui.add(egui::TextEdit::singleline(&mut self.terminal_input).hint_text("Command preview — not executed").desired_width(f32::INFINITY));
+                        if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                            let command = self.terminal_input.trim().to_owned();
+                            if !command.is_empty() {
+                                self.terminal_lines.push(format!("$ {command}"));
+                                self.terminal_lines.push("Shell backend is not connected; command was not executed.".into());
+                            }
+                            self.terminal_input.clear();
+                        }
+                    });
                 }
             }
         });
     }
 
-    fn bottom_panel(&mut self, ctx: &egui::Context) {
-        if !self.show_bottom {
-            return;
-        }
-
-        egui::TopBottomPanel::bottom("bottom_panel")
-            .resizable(true)
-            .default_height(150.0)
-            .show(ctx, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    for (label, view) in [
-                        ("PROBLEMS", BottomView::Problems),
-                        ("OUTPUT", BottomView::Output),
-                        ("TERMINAL", BottomView::Terminal),
-                        ("DEBUG CONSOLE", BottomView::Debug),
-                    ] {
-                        if ui.selectable_label(self.bottom == view, label).clicked() {
-                            self.bottom = view;
-                        }
-                    }
-                });
-                ui.separator();
-
-                match self.bottom {
-                    BottomView::Problems => {
-                        ui.label("Diagnostics appear here when language servers are connected.");
-                    }
-                    BottomView::Output => {
-                        ui.label("Application output");
-                    }
-                    BottomView::Debug => {
-                        ui.label("Debug adapter is not connected.");
-                    }
-                    BottomView::Terminal => {
-                        egui::ScrollArea::vertical()
-                            .max_height(75.0)
-                            .show(ui, |ui| {
-                                for line in &self.terminal_lines {
-                                    ui.monospace(line);
-                                }
-                            });
-                        ui.horizontal(|ui| {
-                            ui.label("$");
-                            let response = ui.text_edit_singleline(&mut self.terminal_input);
-                            if response.lost_focus()
-                                && ui.input(|input| input.key_pressed(egui::Key::Enter))
-                            {
-                                self.terminal_lines
-                                    .push(format!("> {}", self.terminal_input));
-                                self.terminal_input.clear();
-                            }
-                        });
-                    }
-                }
-            });
-    }
-
     fn palette(&mut self, ctx: &egui::Context) {
-        if !self.show_palette {
-            return;
-        }
-
-        egui::Window::new("Command Palette")
-            .collapsible(false)
-            .resizable(false)
-            .anchor(egui::Align2::CENTER_TOP, [0.0, 70.0])
-            .show(ctx, |ui| {
-                ui.text_edit_singleline(&mut self.palette_query);
-                for command in [
-                    "File: New Text File",
-                    "File: Save",
-                    "View: Toggle Explorer",
-                    "View: Toggle Panel",
-                    "Go to File",
-                    "Preferences: Settings",
-                ] {
-                    if command
-                        .to_lowercase()
-                        .contains(&self.palette_query.to_lowercase())
-                        && ui.button(command).clicked()
-                    {
-                        match command {
-                            "View: Toggle Explorer" => {
-                                self.show_sidebar = !self.show_sidebar;
-                            }
-                            "View: Toggle Panel" => {
-                                self.show_bottom = !self.show_bottom;
-                            }
-                            "File: Save" => {
-                                self.status = "Save service is not connected yet".into();
-                            }
-                            "File: New Text File" => {
-                                self.filename = "untitled.rs".into();
-                                self.source.clear();
-                                self.dirty = true;
-                            }
-                            _ => {
-                                self.status = format!("Selected {command}");
-                            }
+        if !self.show_palette { return; }
+        egui::Window::new("Command Palette").collapsible(false).resizable(false)
+            .anchor(egui::Align2::CENTER_TOP, [0.0, 56.0]).show(ctx, |ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.palette_query).hint_text("Type a command...").desired_width(420.0));
+                let q = self.palette_query.to_lowercase();
+                let commands = [
+                    ("File: Save", 0), ("File: New Text File", 1), ("View: Explorer", 2),
+                    ("View: Search", 3), ("View: Source Control", 4), ("View: Toggle Panel", 5),
+                    ("View: Run and Debug", 6), ("Preferences: Settings", 7),
+                ];
+                for (label, action) in commands {
+                    if label.to_lowercase().contains(&q) && ui.button(label).clicked() {
+                        match action {
+                            0 => self.save_file(),
+                            1 => { self.new_file_name = "untitled.rs".into(); self.create_file(); },
+                            2 => self.side = SideView::Explorer,
+                            3 => self.side = SideView::Search,
+                            4 => self.side = SideView::Git,
+                            5 => self.show_bottom = !self.show_bottom,
+                            6 => self.side = SideView::Run,
+                            _ => self.side = SideView::Settings,
                         }
+                        self.show_sidebar = true;
                         self.show_palette = false;
                     }
                 }
-                if ui.button("Close").clicked() {
-                    self.show_palette = false;
-                }
+                if ui.button("Close").clicked() { self.show_palette = false; }
             });
     }
 }
 
+fn cursor_line_column(source: &str) -> (usize, usize) {
+    let prefix = source;
+    let line = prefix.bytes().filter(|b| *b == b'\n').count() + 1;
+    let col = prefix.rsplit('\n').next().unwrap_or("").chars().count() + 1;
+    (line, col)
+}
+
+fn syntax_job(source: &str) -> egui::text::LayoutJob {
+    use egui::{Color32, FontId, TextFormat};
+    let mut job = egui::text::LayoutJob::default();
+    let base = Color32::from_rgb(212, 212, 212);
+    let keyword = Color32::from_rgb(86, 156, 214);
+    let string = Color32::from_rgb(206, 145, 120);
+    let comment = Color32::from_rgb(106, 153, 85);
+    let function = Color32::from_rgb(220, 220, 170);
+    let number = Color32::from_rgb(181, 206, 168);
+    let ty = Color32::from_rgb(78, 201, 176);
+    let fmt = |color| TextFormat { font_id: FontId::monospace(14.0), color, ..Default::default() };
+    let keywords = ["fn","let","mut","pub","use","mod","impl","struct","enum","trait","return","if","else","match","for","while","loop","in","as","const","static","async","await","move","where","crate","self","super","true","false"];
+    let mut i = 0;
+    while i < source.len() {
+        let rest = &source[i..];
+        if rest.starts_with("//") {
+            job.append(rest, 0.0, fmt(comment));
+            break;
+        }
+        let ch = rest.chars().next().expect("non-empty source tail");
+        if ch == '"' || ch == '\'' {
+            let quote = ch;
+            let mut end = ch.len_utf8();
+            let mut escaped = false;
+            for c in rest[ch.len_utf8()..].chars() {
+                end += c.len_utf8();
+                if c == quote && !escaped { break; }
+                if c == '\\' && !escaped { escaped = true; } else { escaped = false; }
+            }
+            job.append(&rest[..end], 0.0, fmt(string));
+            i += end;
+        } else if ch.is_ascii_alphabetic() || ch == '_' {
+            let end = rest.char_indices().take_while(|(_, c)| c.is_ascii_alphanumeric() || *c == '_').map(|(n,c)| n+c.len_utf8()).last().unwrap_or(ch.len_utf8());
+            let token = &rest[..end];
+            let color = if keywords.contains(&token) { keyword } else if token.chars().next().is_some_and(char::is_uppercase) { ty } else if rest[end..].trim_start().starts_with('(') { function } else { base };
+            job.append(token, 0.0, fmt(color));
+            i += end;
+        } else if ch.is_ascii_digit() {
+            let end = rest.char_indices().take_while(|(_, c)| c.is_ascii_alphanumeric() || *c == '_' || *c == '.').map(|(n,c)| n+c.len_utf8()).last().unwrap_or(ch.len_utf8());
+            job.append(&rest[..end], 0.0, fmt(number));
+            i += end;
+        } else {
+            let end = ch.len_utf8();
+            job.append(&rest[..end], 0.0, fmt(base));
+            i += end;
+        }
+    }
+    job
+}
+
 impl eframe::App for NodescaleCode {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if ctx.input(|input| {
-            input.modifiers.command && input.key_pressed(egui::Key::P)
-        }) {
+        if self.light_theme { ctx.set_visuals(egui::Visuals::light()); } else { ctx.set_visuals(egui::Visuals::dark()); }
+        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::P)) {
             self.show_palette = true;
+            self.palette_query.clear();
         }
-
-        egui::TopBottomPanel::top("title_bar").show(ctx, |ui| {
-            self.top_bar(ui);
-        });
+        if ctx.input(|input| input.modifiers.command && input.key_pressed(egui::Key::S)) { self.save_file(); }
+        egui::TopBottomPanel::top("title_bar").show(ctx, |ui| self.top_bar(ui));
+        self.activity_bar(ctx);
         self.sidebar(ctx);
         self.bottom_panel(ctx);
         egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label("main");
+                ui.label("⎇ main");
                 ui.separator();
                 ui.label(&self.status);
-                ui.with_layout(
-                    egui::Layout::right_to_left(egui::Align::Center),
-                    |ui| {
-                        ui.label(if self.dirty { "Unsaved" } else { "Ready" });
-                    },
-                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(if self.is_dirty(&self.filename) { "● Unsaved" } else { "Ready" });
+                    ui.separator();
+                    ui.label("Rust · UTF-8 · LF");
+                });
             });
         });
-        // CentralPanel must be added after the other docked panels.
-        egui::CentralPanel::default().show(ctx, |ui| {
-            self.editor(ui);
-        });
+        egui::CentralPanel::default().show(ctx, |ui| self.editor(ui));
         self.palette(ctx);
     }
 }

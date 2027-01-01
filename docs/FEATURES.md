@@ -28,7 +28,7 @@ Status meanings:
 | Snapshot undo/redo | Implemented | Core buffer history; not yet fully wired to UI |
 | Cursor and selection model | Implemented | Editor session model with UTF-8 boundary handling |
 | Multi-cursor editing | Partial | Core operations and tests exist; UI integration incomplete |
-| Syntax highlighting | Partial | Basic Rust-oriented syntax colours; no full TextMate grammar engine in UI |
+| Syntax highlighting | Partial | Basic token colours for Rust, Python, JavaScript/TypeScript, Java/C/C++, HTML, JSON and Markdown; no full TextMate grammar engine |
 | Editor text input | Partial | egui multiline editor edits active in-memory document |
 | Tabs and dirty state | Partial | Multiple in-memory documents can be opened, switched and closed; persistent documents pending |
 | Line numbers and minimap | Planned | |

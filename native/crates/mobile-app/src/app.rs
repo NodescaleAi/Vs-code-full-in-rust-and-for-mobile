@@ -649,9 +649,11 @@ mod tests {
 
     #[test]
     fn replace_all_updates_open_workspace_documents() {
-        let mut app = NodescaleCode::default();
-        app.search_query = "Nodescale Code".into();
-        app.replace_with = "Nodescale Editor".into();
+        let mut app = NodescaleCode {
+            search_query: "Nodescale Code".into(),
+            replace_with: "Nodescale Editor".into(),
+            ..NodescaleCode::default()
+        };
         app.replace_all();
         assert!(app.source.contains("Nodescale Editor"));
         assert!(!app.source.contains("Nodescale Code"));

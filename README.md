@@ -73,6 +73,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Android builds require the Android SDK/NDK and the `aarch64-linux-android` target. CI checks the Android Rust library target; this does not prove APK packaging or real-device compatibility.
 
+An experimental arm64 APK packaging workflow is available under **GitHub Actions → Android APK → Run workflow**. It uploads an APK artifact only if packaging succeeds. This workflow has not yet been verified on a physical Android device.
+
 ## Engineering principles
 
 1. No fake feature claims; incomplete work stays marked as planned or partial.

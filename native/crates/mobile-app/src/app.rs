@@ -584,8 +584,10 @@ mod tests {
 
     #[test]
     fn creating_a_document_adds_it_to_the_explorer_model() {
-        let mut app = NodescaleCode::default();
-        app.new_file_name = "src/new_module.rs".into();
+        let mut app = NodescaleCode {
+            new_file_name: "src/new_module.rs".into(),
+            ..NodescaleCode::default()
+        };
         app.create_file();
         assert!(app.files.contains_key("src/new_module.rs"));
         assert_eq!(app.filename, "src/new_module.rs");

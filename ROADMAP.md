@@ -38,7 +38,7 @@ This roadmap tracks implementation, not promises. A feature is complete only aft
 - [ ] Sandboxed extension host and API compatibility layer.
 - [ ] Settings persistence, themes, keybindings and accessibility.
 - [ ] Localization, performance, reliability and security hardening.
-- [ ] Release packaging, signing, update strategy and device matrix.
+- [ ] Verify the experimental arm64 APK workflow, then add signing, update strategy and device matrix.
 
 ## Acceptance gates
 - Every subsystem has behavior-focused unit tests.

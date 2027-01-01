@@ -806,6 +806,7 @@ mod tests {
         assert!(app.is_dirty("src/main.rs"));
         app.save_file();
         assert!(!app.is_dirty("src/main.rs"));
+        assert_eq!(app.workspace.as_ref().unwrap().read_file(Path::new("src/main.rs")).unwrap(), app.source);
     }
 
     #[test]
@@ -821,6 +822,15 @@ mod tests {
         assert_eq!(app.workspace.as_ref().unwrap().read_file(Path::new("src/new_module.rs")).unwrap(), "");
     }
     
+    #[test]
+    fn creating_a_folder_persists_it_and_refresh_lists_it() {
+        let mut app = NodescaleCode { new_folder_name: "src/new/nested".into(), ..NodescaleCode::default() };
+        app.create_folder();
+        assert!(app.directories.contains("src/new"));
+        assert!(app.directories.contains("src/new/nested"));
+        assert!(app.workspace.as_ref().unwrap().root().join("src/new/nested").is_dir());
+    }
+
     #[test]
     fn rename_and_delete_selected_files_change_the_filesystem() {
         let mut app = NodescaleCode::default();

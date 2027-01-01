@@ -1,0 +1,48 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build arm64 Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native/crates/mobile-app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r30
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+
+      - name: Package APK
+        run: cargo apk build --release --target aarch64-linux-android --lib
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nodescale-code-android-arm64
+          path: native/target/release/apk/*.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -455,8 +455,10 @@ fn syntax_job(source: &str, language: &str) -> egui::text::LayoutJob {
         let rest = &source[i..];
         let hash_comments = matches!(language, "py" | "toml" | "yaml" | "yml" | "sh" | "bash");
         if rest.starts_with("//") || (hash_comments && rest.starts_with('#')) {
-            job.append(rest, 0.0, fmt(comment));
-            break;
+            let end = rest.find('\n').map_or(rest.len(), |index| index + 1);
+            job.append(&rest[..end], 0.0, fmt(comment));
+            i += end;
+            continue;
         }
         let ch = rest.chars().next().expect("non-empty source tail");
         if matches!(language, "html" | "htm" | "xml") && ch == '<' {

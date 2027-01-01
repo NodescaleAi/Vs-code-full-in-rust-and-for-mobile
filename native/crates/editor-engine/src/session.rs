@@ -212,9 +212,9 @@ mod tests {
         let mut editor = EditorSession::new("abcd");
         editor.move_cursor(CursorMove::Right, false);
         editor.move_cursor(CursorMove::Right, true);
-        assert_eq!(editor.selection().unwrap().range(), 0..2);
+        assert_eq!(editor.selection().unwrap().range(), 1..2);
         editor.insert_text("XY").unwrap();
-        assert_eq!(editor.text(), "XYcd");
+        assert_eq!(editor.text(), "aXYcd");
     }
 
     #[test]

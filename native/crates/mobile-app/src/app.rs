@@ -126,7 +126,7 @@ fn collect_workspace_files(
 fn path_parent_key(path: &str) -> String {
     Path::new(path).parent()
         .filter(|parent| *parent != Path::new("."))
-        .map(|parent| parent.to_string_lossy().replace('\\\\', "/"))
+        .map(|parent| parent.to_string_lossy().replace('\\', "/"))
         .unwrap_or_default()
 }
 
